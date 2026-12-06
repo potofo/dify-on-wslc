@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" role="img" aria-labelledby="t d">
+  <title id="t">When .env values take effect and when they do not</title>
+  <desc id="d">With VECTOR_STORE=elasticsearch-ja in .env, Docker Compose expands ${VECTOR_STORE-weaviate} in .defaults with the .env value, but wslc-compose 0.7.1 does not read .env and the result is weaviate. This procedure passes the value through the override environment or a PowerShell environment variable.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .h1   { font: 700 15px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #0f172a; }
+      .h2   { font: 700 12.5px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #334155; }
+      .sm   { font: 500 11.5px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #475569; }
+      .code { font: 600 12px "Cascadia Mono", "Consolas", monospace; fill: #0f172a; }
+      .ok   { font: 700 13px "Cascadia Mono", "Consolas", monospace; fill: #15803d; }
+      .ng   { font: 700 13px "Cascadia Mono", "Consolas", monospace; fill: #b91c1c; }
+      .mark { font: 700 20px "Segoe UI", sans-serif; }
+    </style>
+  </defs>
+  <rect width="1000" height="330" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+
+  <!-- inputs -->
+  <text x="24" y="38" class="h1">Input (same for both)</text>
+  <rect x="24" y="52" width="280" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="72" class="h2">.env (root)</text>
+  <text x="36" y="94" class="code">VECTOR_STORE=elasticsearch-ja</text>
+  <rect x="24" y="120" width="280" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="36" y="140" class="h2">envs/core-services/api-worker.defaults</text>
+  <text x="36" y="162" class="code">VECTOR_STORE=${VECTOR_STORE-weaviate}</text>
+  <text x="24" y="200" class="sm">api receives .env and then .defaults; the</text>
+  <text x="24" y="216" class="sm">later .defaults value wins.</text>
+
+  <!-- Docker Compose -->
+  <rect x="340" y="24" width="300" height="150" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="356" y="48" class="h1">Docker Compose (v2.35+)</text>
+  <text x="356" y="74" class="sm">Expands ${VECTOR_STORE} with the .env value</text>
+  <text x="356" y="100" class="code">→ VECTOR_STORE=elasticsearch-ja</text>
+  <text x="356" y="136" class="sm">Value inside api</text>
+  <text x="356" y="158" class="ok">elasticsearch-ja</text>
+  <text x="604" y="160" class="mark" style="fill:#16a34a">✓</text>
+
+  <!-- wslc-compose -->
+  <rect x="340" y="186" width="300" height="130" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="356" y="210" class="h1">wslc-compose 0.7.1</text>
+  <text x="356" y="234" class="sm">Ignores .env; uses only PowerShell env vars</text>
+  <text x="356" y="258" class="code">→ VECTOR_STORE=weaviate</text>
+  <text x="356" y="282" class="sm">Value inside api</text>
+  <text x="356" y="304" class="ng">weaviate (.env ignored)</text>
+  <text x="604" y="306" class="mark" style="fill:#dc2626">✗</text>
+
+  <path d="M306 80 C322 80 322 100 336 100" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#ar)"/>
+  <path d="M306 148 C322 148 322 250 336 250" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- fixes -->
+  <rect x="668" y="24" width="312" height="292" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="684" y="48" class="h1">Workarounds in this guide</text>
+
+  <rect x="684" y="62" width="280" height="112" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="696" y="82" class="h2">(1) Pass it in the override environment</text>
+  <text x="696" y="104" class="code">environment:</text>
+  <text x="696" y="122" class="code">  VECTOR_STORE: ${VECTOR_STORE...}</text>
+  <text x="696" y="144" class="sm">${...} in compose files is expanded from .env,</text>
+  <text x="696" y="162" class="sm">and -e takes precedence over env files.</text>
+
+  <rect x="684" y="184" width="280" height="118" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="696" y="204" class="h2">(2) Pass a PowerShell environment variable</text>
+  <text x="696" y="226" class="code">$env:CONSOLE_API_URL = '...'</text>
+  <text x="696" y="248" class="sm">Environment variables win during expansion.</text>
+  <text x="696" y="266" class="sm">Used for ports and URLs (Appendix A-2).</text>
+  <text x="696" y="284" class="sm">Automated by settings.psd1 + dify.cmd (App. F).</text>
+</svg>

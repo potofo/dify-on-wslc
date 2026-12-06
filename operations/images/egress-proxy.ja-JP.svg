@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="t d">
+  <title id="t">外部への通信の経路（SSRF プロキシと多段プロキシ）</title>
+  <desc id="d">api と worker、plugin_daemon（プラグイン）の外部通信は ssrf_proxy を経由する。Agent のサンドボックスは agent_ssrf_proxy を経由する。ssrf_proxy はプライベートアドレス宛てを許可リスト以外拒否する。社内プロキシを設定した場合は、すべての通信を社内プロキシに転送し、そこからインターネットやイントラ内の Azure OpenAI / Microsoft Foundry に到達する。Dify 内部宛ては直接通信する。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <style>
+      .h1   { font: 700 14px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #0f172a; }
+      .h2   { font: 700 12.5px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #0f172a; }
+      .sm   { font: 500 11.5px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #475569; }
+      .code { font: 600 11px "Cascadia Mono", "Consolas", monospace; fill: #0f766e; }
+      .red  { font: 700 11.5px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #b91c1c; }
+      .blue { font: 700 11.5px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #1d4ed8; }
+    </style>
+  </defs>
+  <rect width="1000" height="340" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="20" y="30" class="h1">Dify のコンテナー（wslc の VM 内）</text>
+
+  <!-- sources -->
+  <rect x="20" y="44" width="200" height="66" rx="8" fill="#ffffff" stroke="#0284c7"/>
+  <text x="32" y="66" class="h2">api / worker</text>
+  <text x="32" y="86" class="code">SSRF_PROXY_HTTP(S)_URL</text>
+  <text x="32" y="102" class="sm">Dify 標準で ssrf_proxy 経由</text>
+
+  <rect x="20" y="124" width="200" height="82" rx="8" fill="#ffffff" stroke="#0284c7"/>
+  <text x="32" y="146" class="h2">plugin_daemon（プラグイン）</text>
+  <text x="32" y="166" class="code">HTTP(S)_PROXY</text>
+  <text x="32" y="182" class="sm">Dify 標準では直接通信。</text>
+  <text x="32" y="198" class="sm">override で ssrf_proxy 経由に（G-5）</text>
+
+  <rect x="20" y="226" width="200" height="66" rx="8" fill="#ffffff" stroke="#0284c7"/>
+  <text x="32" y="248" class="h2">local_sandbox（Agent）</text>
+  <text x="32" y="268" class="sm">agent_ssrf_proxy 経由</text>
+  <text x="32" y="284" class="sm">（Dify 標準。同じ仕組み）</text>
+
+  <!-- ssrf_proxy -->
+  <rect x="270" y="60" width="230" height="232" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="284" y="84" class="h1">ssrf_proxy（Squid）</text>
+  <text x="284" y="104" class="sm">agent_ssrf_proxy も同じ判定</text>
+  <rect x="284" y="116" width="202" height="62" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="294" y="136" class="red">① プライベートアドレス宛て</text>
+  <text x="294" y="154" class="sm">→ 拒否（403）</text>
+  <text x="294" y="170" class="sm">　許可リストにあれば通す（G-4）</text>
+  <rect x="284" y="186" width="202" height="44" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="294" y="205" class="blue">② Dify 内部宛て（api など）</text>
+  <text x="294" y="222" class="sm">→ 直接（always_direct）</text>
+  <rect x="284" y="238" width="202" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="294" y="257" class="h2">③ それ以外</text>
+  <text x="294" y="274" class="sm">→ 社内プロキシへ（設定時）</text>
+
+  <path d="M222 77 C246 77 246 140 266 140" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M222 165 H266" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M222 259 C246 259 246 200 266 200" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- deny mark inside check ① -->
+  <g transform="translate(456,130)">
+    <circle cx="12" cy="12" r="11" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+    <path d="M8 8 L16 16 M16 8 L8 16" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- corp proxy -->
+  <rect x="560" y="110" width="170" height="120" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="574" y="134" class="h1">社内プロキシ</text>
+  <text x="574" y="154" class="sm">任意（G-6）。.env の</text>
+  <text x="574" y="170" class="code">SSRF_UPSTREAM_PROXY_*</text>
+  <text x="574" y="190" class="sm">Cisco SSE 環境などで</text>
+  <text x="574" y="206" class="sm">経由が必要な場合に設定</text>
+  <path d="M502 260 C530 260 530 180 556 180" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="508" y="300" class="sm" style="font-size:10.5px">未設定なら</text>
+  <text x="508" y="314" class="sm" style="font-size:10.5px">直接（Dify 標準）</text>
+  <path d="M502 272 C620 300 760 300 790 240" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 4" marker-end="url(#ar)"/>
+
+  <!-- internal direct -->
+  <path d="M488 208 C540 208 540 60 560 60" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arb)"/>
+  <rect x="562" y="40" width="168" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="574" y="65" class="sm">api など Dify 内部</text>
+
+  <!-- destinations -->
+  <rect x="790" y="60" width="190" height="108" rx="10" fill="#ffffff" stroke="#16a34a"/>
+  <text x="804" y="84" class="h1">インターネット</text>
+  <text x="804" y="106" class="sm">モデルの API（OpenAI など）</text>
+  <text x="804" y="124" class="sm">マーケットプレイス</text>
+  <text x="804" y="142" class="sm">PyPI（依存パッケージ）</text>
+
+  <rect x="790" y="186" width="190" height="108" rx="10" fill="#ffffff" stroke="#16a34a"/>
+  <text x="804" y="210" class="h1">イントラ</text>
+  <text x="804" y="232" class="sm">Azure OpenAI /</text>
+  <text x="804" y="250" class="sm">Microsoft Foundry の</text>
+  <text x="804" y="268" class="sm">プライベートエンドポイント</text>
+  <text x="804" y="286" class="sm" style="fill:#b91c1c">※ 許可リストも必要（G-6）</text>
+
+  <path d="M732 150 C760 150 760 114 786 114" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M732 190 C760 190 760 240 786 240" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+</svg>

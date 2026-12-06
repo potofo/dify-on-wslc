@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Dify 1.20.0 を wslc compose で起動する手順</title>
+  <desc id="desc">PowerShell から wslc compose で WSL コンテナーを起動し、Dify を動かす流れを表したヘッダーイラスト。日本語検索（kuromoji）、SSRF プロキシ、社内ネットワーク対応のアイコン付き。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1f3a"/>
+      <stop offset="0.55" stop-color="#123a63"/>
+      <stop offset="1" stop-color="#0f5c6e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7dd3fc"/>
+    </marker>
+    <style>
+      .title { font: 700 40px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #ffffff; }
+      .sub   { font: 500 20px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #cfe8ff; }
+      .tag   { font: 600 13px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #e0f2fe; }
+      .label { font: 600 14px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #e0f2fe; text-anchor: middle; }
+      .mono  { font: 600 13px "Cascadia Mono", "Consolas", monospace; fill: #a7f3d0; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <g opacity="0.08" stroke="#ffffff" stroke-width="1">
+    <path d="M0 60 H1200 M0 120 H1200 M0 180 H1200 M0 240 H1200"/>
+    <path d="M100 0 V300 M200 0 V300 M300 0 V300 M400 0 V300 M500 0 V300 M600 0 V300 M700 0 V300 M800 0 V300 M900 0 V300 M1000 0 V300 M1100 0 V300"/>
+  </g>
+  <circle cx="1080" cy="-40" r="180" fill="#34d399" opacity="0.07"/>
+  <circle cx="620" cy="340" r="160" fill="#38bdf8" opacity="0.07"/>
+
+  <!-- Title block -->
+  <rect x="48" y="58" width="6" height="96" rx="3" fill="url(#accent)"/>
+  <text x="72" y="98" class="title">Dify 1.20.0 × wslc compose</text>
+  <text x="72" y="136" class="sub">Windows ネイティブで Dify を起動する手順書</text>
+
+  <!-- Feature tags -->
+  <g transform="translate(72,176)">
+    <rect width="122" height="30" rx="15" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="61" y="20" class="tag" text-anchor="middle">WSL 3.0.5 / wslc</text>
+    <rect x="134" width="150" height="30" rx="15" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="209" y="20" class="tag" text-anchor="middle">日本語検索（kuromoji）</text>
+    <rect x="296" width="132" height="30" rx="15" fill="#ffffff" fill-opacity="0.12" stroke="#7dd3fc" stroke-opacity="0.5"/>
+    <text x="362" y="20" class="tag" text-anchor="middle">社内 NW / 多段 proxy</text>
+  </g>
+  <text x="72" y="248" class="mono">PS&gt; wslc compose up -d</text>
+
+  <!-- Flow: PowerShell -> wslc (containers) -> Dify -->
+  <!-- Card 1: PowerShell terminal -->
+  <g transform="translate(610,62)">
+    <rect width="150" height="132" rx="16" fill="url(#card)" stroke="#ffffff" stroke-opacity="0.25"/>
+    <g transform="translate(31,22)">
+      <rect width="88" height="64" rx="8" fill="#0b1f3a" stroke="#7dd3fc" stroke-width="2"/>
+      <rect width="88" height="14" rx="7" fill="#7dd3fc" fill-opacity="0.35"/>
+      <circle cx="9" cy="7" r="2.5" fill="#f87171"/>
+      <circle cx="17" cy="7" r="2.5" fill="#fbbf24"/>
+      <circle cx="25" cy="7" r="2.5" fill="#34d399"/>
+      <path d="M12 28 L22 36 L12 44" fill="none" stroke="#a7f3d0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M28 46 H46" stroke="#a7f3d0" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <text x="75" y="114" class="label">PowerShell</text>
+  </g>
+
+  <path d="M768 128 H800" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+
+  <!-- Card 2: wslc containers -->
+  <g transform="translate(808,62)">
+    <rect width="150" height="132" rx="16" fill="url(#card)" stroke="#ffffff" stroke-opacity="0.25"/>
+    <g transform="translate(35,18)">
+      <!-- stacked container boxes -->
+      <g fill="#38bdf8" stroke="#0b1f3a" stroke-width="2">
+        <rect x="0" y="40" width="26" height="26" rx="3"/>
+        <rect x="27" y="40" width="26" height="26" rx="3"/>
+        <rect x="54" y="40" width="26" height="26" rx="3"/>
+        <rect x="13" y="13" width="26" height="26" rx="3" fill="#34d399"/>
+        <rect x="40" y="13" width="26" height="26" rx="3" fill="#34d399"/>
+      </g>
+      <g stroke="#0b1f3a" stroke-width="1.5" opacity="0.6">
+        <path d="M6 46 V60 M13 46 V60 M20 46 V60 M33 46 V60 M40 46 V60 M47 46 V60 M60 46 V60 M67 46 V60 M74 46 V60"/>
+        <path d="M19 19 V33 M26 19 V33 M33 19 V33 M46 19 V33 M53 19 V33 M60 19 V33"/>
+      </g>
+      <path d="M-6 76 Q40 92 86 76" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <text x="75" y="114" class="label">wslc compose</text>
+  </g>
+
+  <path d="M966 128 H998" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+
+  <!-- Card 3: Dify (AI app) -->
+  <g transform="translate(1006,62)">
+    <rect width="150" height="132" rx="16" fill="url(#card)" stroke="#ffffff" stroke-opacity="0.25"/>
+    <g transform="translate(37,20)">
+      <path d="M8 0 H68 A8 8 0 0 1 76 8 V48 A8 8 0 0 1 68 56 H30 L16 70 V56 H8 A8 8 0 0 1 0 48 V8 A8 8 0 0 1 8 0 z" fill="url(#accent)"/>
+      <!-- sparkle -->
+      <path d="M38 12 L42 24 L54 28 L42 32 L38 44 L34 32 L22 28 L34 24 z" fill="#ffffff"/>
+      <circle cx="60" cy="14" r="3" fill="#ffffff" opacity="0.85"/>
+    </g>
+    <text x="75" y="114" class="label">Dify</text>
+  </g>
+
+  <!-- Small feature icons under the flow -->
+  <g transform="translate(640,222)">
+    <!-- shield: SSRF proxy -->
+    <g>
+      <path d="M14 0 L28 6 V16 C28 25 22 31 14 34 C6 31 0 25 0 16 V6 z" fill="#ffffff" fill-opacity="0.14" stroke="#a7f3d0" stroke-width="2"/>
+      <path d="M8 17 L12.5 21.5 L20 13" fill="none" stroke="#a7f3d0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="38" y="23" class="tag">SSRF proxy</text>
+    </g>
+    <!-- magnifier with "あ": Japanese search -->
+    <g transform="translate(170,0)">
+      <circle cx="14" cy="14" r="12" fill="#ffffff" fill-opacity="0.14" stroke="#7dd3fc" stroke-width="2.5"/>
+      <path d="M23 23 L32 32" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>
+      <text x="14" y="19" text-anchor="middle" style="font: 700 13px 'Yu Gothic UI','Meiryo',sans-serif; fill:#e0f2fe;">あ</text>
+      <text x="42" y="23" class="tag">Elasticsearch-ja</text>
+    </g>
+    <!-- network: fixed subnets -->
+    <g transform="translate(345,0)">
+      <circle cx="16" cy="6" r="5" fill="#34d399"/>
+      <circle cx="5" cy="28" r="5" fill="#38bdf8"/>
+      <circle cx="27" cy="28" r="5" fill="#38bdf8"/>
+      <path d="M16 6 L5 28 M16 6 L27 28 M5 28 H27" stroke="#e0f2fe" stroke-width="2" opacity="0.8"/>
+      <text x="42" y="23" class="tag">10.250.0.0/24〜</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200" viewBox="0 0 1000 200" role="img" aria-labelledby="t d">
+  <title id="t">全体の流れ</title>
+  <desc id="d">0. プロジェクトフォルダの登録、1. ツールの導入、2. Dify の取得、3. 設定ファイルの配置までが初回のみ。4. wslc compose up -d で起動し、ブラウザで Dify を開く。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .num  { font: 700 15px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #ffffff; text-anchor: middle; }
+      .head { font: 700 15px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #0f172a; text-anchor: middle; }
+      .body { font: 500 12px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #475569; text-anchor: middle; }
+      .code { font: 600 11.5px "Cascadia Mono", "Consolas", monospace; fill: #0f766e; text-anchor: middle; }
+      .band { font: 700 12px "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; fill: #0369a1; }
+    </style>
+  </defs>
+  <rect width="1000" height="200" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+
+  <!-- "first time only" band -->
+  <rect x="20" y="14" width="756" height="24" rx="6" fill="#e0f2fe"/>
+  <text x="32" y="31" class="band">初回のみ（0〜3）</text>
+  <rect x="796" y="14" width="184" height="24" rx="6" fill="#dcfce7"/>
+  <text x="808" y="31" class="band" style="fill:#15803d">毎回（起動・確認）</text>
+
+  <!-- step cards: x = 20, 216, 412, 608, 804 ; width 176 -->
+  <g>
+    <rect x="20" y="50" width="176" height="130" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="44" cy="74" r="13" fill="#0ea5e9"/><text x="44" y="79" class="num">0</text>
+    <!-- folder icon -->
+    <path d="M140 64 h12 l5 5 h17 v20 h-34 z" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+    <text x="108" y="114" class="head">フォルダの登録</text>
+    <text x="108" y="134" class="body">プロジェクトフォルダを</text>
+    <text x="108" y="150" class="body">環境変数に登録（1-2）</text>
+    <text x="108" y="170" class="code">$env:DIFY_WSLC_HOME</text>
+  </g>
+  <path d="M198 115 H214" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g>
+    <rect x="216" y="50" width="176" height="130" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="240" cy="74" r="13" fill="#0ea5e9"/><text x="240" y="79" class="num">1</text>
+    <!-- wrench/box icon -->
+    <rect x="336" y="64" width="26" height="22" rx="3" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"/>
+    <path d="M336 71 H362 M349 64 V71" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="304" y="114" class="head">ツールの導入</text>
+    <text x="304" y="134" class="body">uv → wslc-compose</text>
+    <text x="304" y="150" class="body">実行ポリシー・PATH（2 章）</text>
+    <text x="304" y="170" class="code">wslc compose version</text>
+  </g>
+  <path d="M394 115 H410" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g>
+    <rect x="412" y="50" width="176" height="130" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="436" cy="74" r="13" fill="#0ea5e9"/><text x="436" y="79" class="num">2</text>
+    <!-- git branch icon -->
+    <g stroke="#ea580c" stroke-width="2" fill="none">
+      <path d="M540 66 V88 M540 76 Q552 76 552 68"/>
+    </g>
+    <circle cx="540" cy="66" r="3.5" fill="#ea580c"/><circle cx="540" cy="88" r="3.5" fill="#ea580c"/><circle cx="552" cy="66" r="3.5" fill="#ea580c"/>
+    <text x="500" y="114" class="head">Dify の取得</text>
+    <text x="500" y="134" class="body">タグ 1.20.0 を</text>
+    <text x="500" y="150" class="body">dify フォルダに（3 章）</text>
+    <text x="500" y="170" class="code">git clone ... dify</text>
+  </g>
+  <path d="M590 115 H606" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g>
+    <rect x="608" y="50" width="176" height="130" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+    <circle cx="632" cy="74" r="13" fill="#0ea5e9"/><text x="632" y="79" class="num">3</text>
+    <!-- file icons -->
+    <path d="M728 62 h14 l6 6 v20 h-20 z" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+    <path d="M744 66 h14 l6 6 v20 h-20 z" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="696" y="114" class="head">設定ファイルの配置</text>
+    <text x="696" y="134" class="body">override のコピーと</text>
+    <text x="696" y="150" class="body">.env の作成（4 章）</text>
+    <text x="696" y="170" class="code">wslc compose config</text>
+  </g>
+  <path d="M786 115 H802" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g>
+    <rect x="804" y="50" width="176" height="130" rx="10" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+    <circle cx="828" cy="74" r="13" fill="#16a34a"/><text x="828" y="79" class="num">4</text>
+    <!-- play icon -->
+    <circle cx="944" cy="76" r="13" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+    <path d="M940 69 L951 76 L940 83 z" fill="#16a34a"/>
+    <text x="892" y="114" class="head">起動・確認</text>
+    <text x="892" y="134" class="body">【通常モード】で起動し</text>
+    <text x="892" y="150" class="body">ブラウザで開く（5・6 章）</text>
+    <text x="892" y="170" class="code">wslc compose up -d</text>
+  </g>
+</svg>

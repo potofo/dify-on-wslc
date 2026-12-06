@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" role="img" aria-labelledby="t d">
+  <title id="t">Architecture: Windows, the wslc session VM, and Dify containers</title>
+  <desc id="d">PowerShell on Windows creates containers in the wslc session VM with wslc compose. Dify containers join networks with fixed subnets such as 10.250.0.0/24, and data is stored in named volumes on the VM virtual disk. Only five configuration paths are shared from Windows, and nginx port 80 is published to localhost on Windows.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/>
+    </marker>
+    <style>
+      .h1   { font: 700 15px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #0f172a; }
+      .h2   { font: 700 13px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #0f172a; }
+      .net  { font: 700 12px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; }
+      .sm   { font: 500 11.5px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #475569; }
+      .chip { font: 600 11.5px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; fill: #0f172a; text-anchor: middle; }
+      .code { font: 600 11.5px "Cascadia Mono", "Consolas", monospace; fill: #0f766e; }
+    </style>
+  </defs>
+  <rect width="1000" height="520" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+
+  <!-- ===== Windows side ===== -->
+  <rect x="16" y="16" width="290" height="488" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="32" y="42" class="h1">Windows 11</text>
+
+  <!-- PowerShell -->
+  <rect x="32" y="58" width="258" height="78" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="44" y="70" width="34" height="26" rx="4" fill="#0b1f3a"/>
+  <path d="M50 78 L56 83 L50 88" fill="none" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round"/>
+  <text x="88" y="81" class="h2">PowerShell (non-elevated)</text>
+  <text x="88" y="99" class="code">wslc compose up -d</text>
+  <text x="44" y="124" class="sm">wslc-compose (via uv) -> wslc.exe</text>
+
+  <!-- Browser -->
+  <rect x="32" y="150" width="258" height="62" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="44" y="162" width="34" height="26" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+  <path d="M44 169 H78" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="88" y="174" class="h2">Browser</text>
+  <text x="88" y="194" class="code">http://localhost/</text>
+
+  <!-- Project folder -->
+  <rect x="32" y="226" width="258" height="262" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <path d="M44 240 h14 l5 5 h19 v18 h-38 z" fill="#fde68a" stroke="#d97706" stroke-width="1.2"/>
+  <text x="90" y="257" class="h2">$env:DIFY_WSLC_HOME</text>
+  <text x="48" y="284" class="code">dify\docker\</text>
+  <text x="60" y="304" class="sm">docker-compose.yaml (Dify)</text>
+  <text x="60" y="322" class="sm">docker-compose.override.yaml</text>
+  <text x="60" y="340" class="sm">.env</text>
+  <rect x="52" y="352" width="226" height="80" rx="6" fill="#fef9c3" stroke="#eab308" stroke-dasharray="4 3"/>
+  <text x="62" y="371" class="sm" style="fill:#854d0e;font-weight:700">Only 5 paths are shared</text>
+  <text x="62" y="390" class="sm">nginx and ssrf_proxy (x2) config,</text>
+  <text x="62" y="407" class="sm">sandbox config,</text>
+  <text x="62" y="424" class="sm">Elasticsearch entrypoint script</text>
+  <text x="48" y="452" class="code">operations\dify-wslc\</text>
+  <text x="60" y="472" class="sm">override master, helper scripts</text>
+
+  <!-- ===== VM side ===== -->
+  <rect x="340" y="16" width="644" height="488" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="356" y="42" class="h1">wslc session VM (Linux)</text>
+  <text x="600" y="42" class="sm">Elevated and non-elevated shells use separate VMs</text>
+
+  <!-- default network -->
+  <rect x="356" y="58" width="612" height="150" rx="10" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="370" y="80" class="net" style="fill:#0369a1">dify_default  10.250.0.0/24 (outbound allowed)</text>
+  <g>
+    <rect x="370" y="94" width="86" height="28" rx="6" fill="#dcfce7" stroke="#16a34a"/><text x="413" y="113" class="chip">nginx :80</text>
+    <rect x="464" y="94" width="60" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="494" y="113" class="chip">web</text>
+    <rect x="532" y="94" width="60" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="562" y="113" class="chip">api</text>
+    <rect x="600" y="94" width="70" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="635" y="113" class="chip">worker</text>
+    <rect x="678" y="94" width="96" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="726" y="113" class="chip">plugin_daemon</text>
+    <rect x="782" y="94" width="96" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="830" y="113" class="chip">agent_backend</text>
+    <rect x="886" y="94" width="70" height="28" rx="6" fill="#ffedd5" stroke="#ea580c"/><text x="921" y="113" class="chip">ssrf_proxy</text>
+
+    <rect x="370" y="132" width="90" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/><text x="415" y="151" class="chip">db_postgres</text>
+    <rect x="468" y="132" width="60" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/><text x="498" y="151" class="chip">redis</text>
+    <rect x="536" y="132" width="96" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/><text x="584" y="151" class="chip">elasticsearch</text>
+    <rect x="640" y="132" width="92" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="686" y="151" class="chip">api_websocket</text>
+    <rect x="740" y="132" width="84" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="782" y="151" class="chip">worker_beat</text>
+    <rect x="832" y="132" width="124" height="28" rx="6" fill="#ffedd5" stroke="#ea580c"/><text x="894" y="151" class="chip">agent_ssrf_proxy</text>
+  </g>
+  <text x="370" y="190" class="sm">Almost all services join it. Outbound HTTP goes through ssrf_proxy.</text>
+
+  <!-- internal networks -->
+  <rect x="356" y="220" width="300" height="96" rx="10" fill="#ffffff" stroke="#f97316" stroke-dasharray="5 4"/>
+  <text x="370" y="242" class="net" style="fill:#c2410c">dify_ssrf_proxy_network  10.250.1.0/24</text>
+  <text x="370" y="260" class="sm">Internal only (no outbound)</text>
+  <rect x="370" y="272" width="70" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="405" y="291" class="chip">sandbox</text>
+  <text x="450" y="286" class="sm">+ api / worker /</text>
+  <text x="450" y="302" class="sm">plugin_daemon / ssrf_proxy</text>
+
+  <rect x="668" y="220" width="300" height="96" rx="10" fill="#ffffff" stroke="#f97316" stroke-dasharray="5 4"/>
+  <text x="682" y="242" class="net" style="fill:#c2410c">Agent  10.250.2.0/24, 10.250.3.0/24</text>
+  <text x="682" y="260" class="sm">Internal only (no outbound)</text>
+  <rect x="682" y="272" width="96" height="28" rx="6" fill="#e0f2fe" stroke="#0284c7"/><text x="730" y="291" class="chip">local_sandbox</text>
+  <text x="786" y="291" class="sm">+ agent_backend /</text>
+  <text x="786" y="306" class="sm">agent_ssrf_proxy</text>
+
+  <!-- named volumes -->
+  <rect x="356" y="330" width="612" height="160" rx="10" fill="#ffffff" stroke="#a78bfa"/>
+  <text x="370" y="352" class="net" style="fill:#6d28d9">Named volumes (VM virtual disk, not Windows folders)</text>
+  <g fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5">
+    <g transform="translate(380,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+    <g transform="translate(476,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+    <g transform="translate(572,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+    <g transform="translate(668,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+    <g transform="translate(764,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+    <g transform="translate(860,370)"><path d="M0 8 V44 A30 8 0 0 0 60 44 V8"/><ellipse cx="30" cy="8" rx="30" ry="8"/></g>
+  </g>
+  <text x="410" y="440" class="chip">DB</text>
+  <text x="506" y="440" class="chip">Redis</text>
+  <text x="602" y="440" class="chip">Elasticsearch</text>
+  <text x="698" y="440" class="chip">File storage</text>
+  <text x="794" y="440" class="chip">Plugins</text>
+  <text x="890" y="440" class="chip">Sandbox</text>
+  <text x="370" y="474" class="sm">Kept by "wslc compose down"; deleted by "down -v".</text>
+
+  <!-- ===== arrows between sides ===== -->
+  <!-- PowerShell -> VM (create) -->
+  <path d="M290 96 H352" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="296" y="88" class="sm" style="font-size:10.5px">create</text>
+  <!-- nginx port -> browser -->
+  <path d="M370 108 C330 108 330 182 296 182" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arg)"/>
+  <text x="300" y="206" class="sm" style="font-size:10.5px;fill:#15803d">port 80</text>
+  <!-- bind mounts (read-mostly) -->
+  <path d="M278 392 C320 392 320 290 352 270" fill="none" stroke="#ca8a04" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+  <text x="296" y="356" class="sm" style="font-size:10.5px;fill:#854d0e">share</text>
+</svg>

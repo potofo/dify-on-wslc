@@ -1,0 +1,29 @@
+# Dify clone created by the setup guide (git clone ... dify).
+# It is not part of this repository, and dify/docker/.env contains a generated secret token.
+/dify/
+
+# State written by the helper script dify.cmd / dify.ps1
+/operations/dify-wslc/.state/
+
+# Secrets and local environment files (never commit tokens or credentials)
+.env
+.env.*
+!.env.example
+
+# Database dumps and other backups (Appendix B of the setup guide)
+*.dump
+*.sql
+*.bak
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editor and tool settings
+.vscode/
+.idea/
+*.swp

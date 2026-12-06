@@ -1,0 +1,382 @@
+# docker-compose.override.yaml for running Dify 1.20.0 with wslc-compose 0.7.1
+#
+# Copy this file to dify/docker/ next to Dify's docker-compose.yaml.
+# wslc-compose (and Docker Compose) load it automatically on top of the Dify file.
+# Dify's own files are left untouched, so `git checkout <new tag>` keeps working.
+#
+# Why this file exists
+#   wslc mounts every Windows host path (bind mount) as a virtiofs share. The stock
+#   Dify compose file uses 26 of them. This override keeps data off the Windows
+#   filesystem, stops nginx from writing generated config into the Dify checkout,
+#   and leaves headroom in case the per-session share limit ("Too many volumes have
+#   been mounted (limit: 15)") returns; wslc 3.0.5.0 did not hit it at 30
+#   concurrent / 50 cumulative mounts. It brings the bind mounts down to 4
+#   (5 with the Elasticsearch profiles, which keep Dify's single entrypoint-file mount):
+#     - data directories (DB, Redis, Weaviate, file storage, plugins) use
+#       named volumes, which live inside the wslc session's virtual disk;
+#     - nginx and the two Squid proxies mount their whole config directory once,
+#       read-only, and copy the files into place at start-up.
+#   The containers end up with the same files at the same paths as in the stock setup.
+#
+# Vector store (VECTOR_STORE in .env, e.g. elasticsearch-ja for Japanese/kuromoji)
+#   wslc-compose 0.7.1 expands envs/core-services/api-worker.defaults without reading
+#   the root .env, so its line VECTOR_STORE=${VECTOR_STORE-weaviate} would reset the
+#   backend to weaviate inside api/worker. An explicit `environment:` entry is
+#   interpolated from .env and wins over env_file (wslc applies -e after --env-file),
+#   so the services below receive the value set in .env.
+#   The SSRF proxy allow-list (SSRF_PROXY_ALLOW_PRIVATE_*) is passed the same way.
+#
+# plugin_daemon egress (see the comment on plugin_daemon, in Japanese)
+#   dify-plugin-daemon 0.6.15 ignores SSRF_PROXY_* and only honours HTTP(S)_PROXY / NO_PROXY,
+#   so by default plugins and package installs reach the network directly. HTTP(S)_PROXY is
+#   pointed at ssrf_proxy so that the same SSRF rules and allow-list apply to plugins.
+#
+# Network address ranges (see the "networks:" section at the end, in Japanese)
+#   All Dify networks get fixed subnets in 10.250.0.0/24-10.250.5.0/24 instead of the
+#   automatic 172.17-172.31 ranges, to avoid route conflicts with VPN clients such as
+#   Cisco Secure Client that route the internal 172.16.0.0/12 range.
+
+services:
+  # --- Data: Windows bind mounts -> named volumes ---------------------------
+  init_permissions:
+    volumes:
+      - dify_app_storage:/app/api/storage
+      - dify_plugin_daemon:/app/plugin_daemon/storage
+
+  api:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+    volumes:
+      - dify_app_storage:/app/api/storage
+
+  api_websocket:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+    volumes:
+      - dify_app_storage:/app/api/storage
+
+  worker:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+    volumes:
+      - dify_app_storage:/app/api/storage
+
+  worker_beat:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+
+  worker_knowledge_fs_upgrade:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+    volumes:
+      - dify_app_storage:/app/api/storage
+
+  plugin_daemon:
+    # 【plugin_daemon の外部通信を ssrf_proxy 経由にする】
+    #   Dify 1.20.0 の plugin_daemon（dify-plugin-daemon 0.6.15）は、api / worker が使う
+    #   SSRF_PROXY_HTTP_URL / SSRF_PROXY_HTTPS_URL を読まない（ソースで確認）。参照するのは標準の
+    #   HTTP_PROXY / HTTPS_PROXY / NO_PROXY だけで、Dify 標準の構成ではこれらが未設定のため、
+    #   次の通信が default ネットワークから直接インターネット・社内ネットワークへ出ていく。
+    #     - マーケットプレイスからのプラグインのダウンロード（Go の標準 HTTP クライアント）
+    #     - プラグインの依存パッケージのインストール（uv pip install。PyPI など）
+    #     - プラグインのプロセスが行う HTTP 通信（モデルプロバイダーの API 呼び出しなど。
+    #       plugin_daemon は HTTP_PROXY / HTTPS_PROXY / NO_PROXY をプラグインのプロセスに引き継ぐ）
+    #   そこで HTTP_PROXY / HTTPS_PROXY に ssrf_proxy を指定し、これらの通信を ssrf_proxy（Squid）
+    #   経由にする。これにより、プラグインからの通信にも SSRF 対策（プライベートアドレス宛ての拒否）と
+    #   許可リスト（.env の SSRF_PROXY_ALLOW_PRIVATE_IPS / _DOMAINS）が適用され、通信が Squid のログに残る。
+    #
+    #   NO_PROXY（プロキシを通さない宛先）：
+    #     - localhost / 127.0.0.1：コンテナー自身
+    #     - api：Dify 本体。FILES_URL を http://api:5001 にした場合などに、プラグインが Dify から
+    #       ファイルを取得する（Squid は api のアドレス 10.250.x.x 宛てを拒否するため、除外が必要）
+    #     - plugin_daemon、10.250.0.0/24、10.250.1.0/24：plugin_daemon 自身と、そのネットワーク
+    #       （クラスターの生存確認の通信。下の NO_PROXY の直前のコメントを参照）
+    #     plugin_daemon から api への内部呼び出し（DIFY_INNER_API_URL）は、もともとプロキシを使わない。
+    #
+    #   注意：
+    #     - 環境変数のプロキシ設定に従わないプラグイン（独自のソケット通信など）は、引き続き直接通信できる。
+    #       完全に遮断するには、plugin_daemon を default ネットワークから外す必要があるが、DB / Redis /
+    #       agent_backend との接続や、リモートデバッグ用ポート（5003）の公開に影響するため、ここでは行わない。
+    #     - Squid の設定により、HTTPS は 443 番ポート宛てだけが通る（https://example:8443 などは拒否される）。
+    #     - 社内の LLM（例：社内の Ollama や OpenAI 互換 API）や、社内の PyPI ミラー（PIP_MIRROR_URL）を
+    #       使うプラグインは、.env の SSRF_PROXY_ALLOW_PRIVATE_IPS / _DOMAINS に宛先を追加しないと拒否される。
+    #     - 社内のプロキシを経由しないとインターネットやイントラ内のエンドポイントに出られない環境
+    #       （Cisco SSE など）では、ssrf_proxy の上位に社内プロキシを設定する（下の ssrf_proxy の
+    #       SSRF_UPSTREAM_PROXY_* を参照）。プラグインの通信も ssrf_proxy 経由で社内プロキシに届く。
+    #     - 値は .env の PLUGIN_DAEMON_HTTP_PROXY / PLUGIN_DAEMON_HTTPS_PROXY / PLUGIN_DAEMON_NO_PROXY で
+    #       上書きできる。空にすると Dify 標準（直接通信）に戻る。
+    environment:
+      HTTP_PROXY: ${PLUGIN_DAEMON_HTTP_PROXY-http://ssrf_proxy:3128}
+      HTTPS_PROXY: ${PLUGIN_DAEMON_HTTPS_PROXY-http://ssrf_proxy:3128}
+      # NO_PROXY の 10.250.0.0/24・10.250.1.0/24 は、plugin_daemon が属するネットワーク（下の networks: の
+      # default / ssrf_proxy_network）。plugin_daemon はクラスターのノード同士の生存確認
+      # （http://<ノードの IP>:5002/health/check）を Go の標準 HTTP クライアントで行うため、除外しないと
+      # ssrf_proxy に送られて拒否される（実起動で、plugin_daemon を作り直した直後に TCP_DENIED を確認）。
+      # networks: のサブネットを変えた場合は、ここも合わせて変える。
+      NO_PROXY: ${PLUGIN_DAEMON_NO_PROXY-localhost,127.0.0.1,api,plugin_daemon,10.250.0.0/24,10.250.1.0/24}
+      # 【PyPI ミラーの自動選択を無効にする】
+      #   dify-plugin-daemon 0.6.15 は、既定（PIP_MIRROR_AUTO_DETECT=true）で、起動のたびに
+      #   https://mirrors.aliyun.com/pypi/simple/ と https://pypi.tuna.tsinghua.edu.cn/simple/ に
+      #   試しに接続し、公式の pypi.org より 10% 以上速ければ、プラグインの依存パッケージを
+      #   そのミラーから取得する（cmd/server/main.go の applyPipMirrorAutoDetect。Dify の設定ファイルには
+      #   この項目がない）。検証機の実起動でも、ssrf_proxy のログに両ミラーへの接続が記録された。
+      #   社内での利用では、依存パッケージの取得元を固定するため、自動選択を無効にして公式の pypi.org を使う。
+      #   社内の PyPI ミラーを使う場合は、.env に PIP_MIRROR_URL=<ミラーの URL> を書く。
+      #   （wslc-compose 0.7.1 は plugin-daemon.defaults の PIP_MIRROR_URL=${PIP_MIRROR_URL:-} を .env から
+      #   展開しないため、下で .env の値を明示的に渡している。VECTOR_STORE と同じ理由）
+      #   ミラーが社内（プライベートアドレス）にある場合は、SSRF_PROXY_ALLOW_PRIVATE_* への追加も必要。
+      #   元に戻す（自動選択を有効にする）場合は、.env に PIP_MIRROR_AUTO_DETECT=true を書く。
+      PIP_MIRROR_AUTO_DETECT: ${PIP_MIRROR_AUTO_DETECT:-false}
+      PIP_MIRROR_URL: ${PIP_MIRROR_URL:-}
+    depends_on:
+      # プラグインのインストール時に ssrf_proxy が起動している必要がある
+      ssrf_proxy:
+        condition: service_started
+    volumes:
+      - dify_plugin_daemon:/app/storage
+
+  db_postgres:
+    volumes:
+      - dify_db_postgres:/var/lib/postgresql/data
+
+  redis:
+    volumes:
+      - dify_redis:/data
+
+  weaviate:
+    volumes:
+      - dify_weaviate:/var/lib/weaviate
+
+  # Elasticsearch (profiles elasticsearch / elasticsearch-ja). With VECTOR_STORE=elasticsearch-ja,
+  # Dify's entrypoint installs analysis-icu and analysis-kuromoji at start-up (needs Internet
+  # access to artifacts.elastic.co). Data already uses the named volume dify_es01_data.
+  # The wslc VM ships vm.max_map_count=65530 (Elasticsearch recommends 262144) and wslc cannot
+  # set sysctls, so mmap-based storage is disabled instead (Elasticsearch's documented fallback).
+  elasticsearch:
+    environment:
+      node.store.allow_mmap: "false"
+
+  sandbox:
+    # /conf stays a bind mount (Dify's tracked config.yaml); dependencies become a volume.
+    volumes:
+      - dify_sandbox_dependencies:/dependencies
+
+  # --- Config files: one read-only directory mount per service --------------
+  nginx:
+    volumes: !override
+      - ./nginx:/opt/dify-nginx:ro
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        cp /opt/dify-nginx/nginx.conf.template /opt/dify-nginx/proxy.conf.template
+        /opt/dify-nginx/https.conf.template /etc/nginx/ &&
+        cp /opt/dify-nginx/conf.d/default.conf.template /etc/nginx/conf.d/ &&
+        sed 's/\r$$//' /opt/dify-nginx/docker-entrypoint.sh > /docker-entrypoint.sh &&
+        chmod +x /docker-entrypoint.sh &&
+        exec /docker-entrypoint.sh
+
+  ssrf_proxy:
+    environment:
+      # 【SSRF プロキシの許可リスト】
+      #   Dify の ssrf_proxy（Squid）は、既定でプライベートアドレス宛ての通信を拒否する
+      #   （10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、100.64.0.0/10 など）。
+      #   ワークフローの HTTP リクエストノード、ツール、プラグインから社内の API を呼ぶ場合は、
+      #   dify\docker\.env に許可する宛先をカンマ区切りで書く。
+      #     SSRF_PROXY_ALLOW_PRIVATE_IPS=172.20.10.0/24,10.1.2.3
+      #     SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
+      #   ※ ネットワークの経路の問題（下の networks:）とは別の、セキュリティ上の制御。
+      #     許可する宛先は必要なものだけに絞ること。
+      #   ※ wslc-compose 0.7.1 は envs/infrastructure/ssrf-proxy.defaults の ${...} を .env から
+      #     展開しない。そのため、ここで .env の値を明示的に渡している（VECTOR_STORE と同じ理由）。
+      SSRF_PROXY_ALLOW_PRIVATE_IPS: ${SSRF_PROXY_ALLOW_PRIVATE_IPS:-}
+      SSRF_PROXY_ALLOW_PRIVATE_DOMAINS: ${SSRF_PROXY_ALLOW_PRIVATE_DOMAINS:-}
+      # 【多段プロキシ：ssrf_proxy の上位に社内のプロキシを置く】
+      #   Cisco SSE（Cisco Secure Client）の環境などでは、社内のプロキシを経由しないと、
+      #   イントラ内のエンドポイント（プライベートエンドポイントの Azure OpenAI / Microsoft Foundry
+      #   など）や、インターネットに到達できないことがある。
+      #   dify\docker\.env に次を書くと、ssrf_proxy（Squid）が受けた通信を、すべて社内のプロキシに
+      #   転送する（Squid の cache_peer parent + never_direct allow all）。Dify 自身のサービス（api /
+      #   agent_backend / sandbox / plugin_daemon）宛ては、社内プロキシに送らず直接通信する（always_direct）。
+      #     SSRF_UPSTREAM_PROXY_HOST=proxy.example.co.jp     # 社内プロキシのホスト名または IP
+      #     SSRF_UPSTREAM_PROXY_PORT=8080                    # 社内プロキシのポート（省略時 8080）
+      #     SSRF_UPSTREAM_PROXY_LOGIN=user:password          # Basic 認証が必要な場合だけ（省略可）
+      #   未設定なら、Dify 標準どおり ssrf_proxy から直接通信する。
+      #
+      #   通信の流れ：
+      #     api / worker / plugin_daemon（プラグイン） → ssrf_proxy（SSRF 対策） → 社内プロキシ → 宛先
+      #   ※ プラグイン（Azure OpenAI のモデルプロバイダーなど）の通信が ssrf_proxy を通るのは、
+      #     上の plugin_daemon の HTTP_PROXY 設定があるため。
+      #
+      #   あわせて必要になる設定：
+      #     - 宛先がプライベートアドレスに解決される場合（プライベートエンドポイントなど）は、
+      #       ssrf_proxy の SSRF 対策で拒否される。許可リストに宛先を追加する。例：
+      #         SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=.openai.azure.com,.services.ai.azure.com,.cognitiveservices.azure.com
+      #     - 社内プロキシが TLS を復号して検査する場合は、各コンテナーに社内のルート CA 証明書が
+      #       必要になる（このファイルでは扱わない）。
+      #
+      #   制約：
+      #     - Squid が社内プロキシに渡せる認証は Basic 認証だけ（login=）。NTLM / Kerberos を
+      #       必要とするプロキシには、この方法では接続できない。
+      #     - 社内プロキシのホスト名は、コンテナーの中から名前解決できる必要がある（できない場合は IP で指定する）。
+      #   ※ 未検証：Cisco SSE の実環境では未確認（社内で検証する）。検証機では、社内プロキシ役の
+      #     Squid を別に立てて、ssrf_proxy → 社内プロキシ役 → インターネット の中継を確認した。
+      SSRF_UPSTREAM_PROXY_HOST: ${SSRF_UPSTREAM_PROXY_HOST:-}
+      SSRF_UPSTREAM_PROXY_PORT: ${SSRF_UPSTREAM_PROXY_PORT:-8080}
+      SSRF_UPSTREAM_PROXY_LOGIN: ${SSRF_UPSTREAM_PROXY_LOGIN:-}
+    volumes: !override
+      - ./ssrf_proxy:/opt/dify-ssrf:ro
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        cp /opt/dify-ssrf/squid.conf.template /etc/squid/squid.conf.template &&
+        cp /opt/dify-ssrf/squid-common.conf.template /etc/squid/dify_common.conf.template &&
+        if [ -n "$${SSRF_UPSTREAM_PROXY_HOST}" ]; then
+        printf '\n# Upstream (corporate) proxy, added by docker-compose.override.yaml\nacl dify_internal dstdomain localhost api agent_backend sandbox plugin_daemon\ncache_peer %s parent %s 0 no-query no-digest default name=corp_upstream%s\nalways_direct allow dify_internal\nnever_direct allow all\n'
+        "$${SSRF_UPSTREAM_PROXY_HOST}" "$${SSRF_UPSTREAM_PROXY_PORT:-8080}"
+        "$${SSRF_UPSTREAM_PROXY_LOGIN:+ login=$${SSRF_UPSTREAM_PROXY_LOGIN}}"
+        >> /etc/squid/squid.conf.template &&
+        echo "[override] upstream proxy: $${SSRF_UPSTREAM_PROXY_HOST}:$${SSRF_UPSTREAM_PROXY_PORT:-8080}";
+        fi &&
+        sed 's/\r$$//' /opt/dify-ssrf/docker-entrypoint.sh > /docker-entrypoint.sh &&
+        chmod +x /docker-entrypoint.sh &&
+        exec /docker-entrypoint.sh
+
+  agent_ssrf_proxy:
+    environment:
+      # 下の ssrf_proxy と同じ。Docker Compose では、この 2 つの値が ssrf_proxy と同じく渡る。
+      SSRF_PROXY_ALLOW_PRIVATE_IPS: ${SSRF_PROXY_ALLOW_PRIVATE_IPS:-}
+      SSRF_PROXY_ALLOW_PRIVATE_DOMAINS: ${SSRF_PROXY_ALLOW_PRIVATE_DOMAINS:-}
+      # 多段プロキシ（上の ssrf_proxy の説明を参照）。Agent のサンドボックス（local_sandbox）からの
+      # 通信も、同じ社内プロキシに転送する。
+      SSRF_UPSTREAM_PROXY_HOST: ${SSRF_UPSTREAM_PROXY_HOST:-}
+      SSRF_UPSTREAM_PROXY_PORT: ${SSRF_UPSTREAM_PROXY_PORT:-8080}
+      SSRF_UPSTREAM_PROXY_LOGIN: ${SSRF_UPSTREAM_PROXY_LOGIN:-}
+    volumes: !override
+      - ./ssrf_proxy:/opt/dify-ssrf:ro
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        cp /opt/dify-ssrf/squid-agent.conf.template /etc/squid/squid.conf.template &&
+        cp /opt/dify-ssrf/squid-common.conf.template /etc/squid/dify_common.conf.template &&
+        if [ -n "$${SSRF_UPSTREAM_PROXY_HOST}" ]; then
+        printf '\n# Upstream (corporate) proxy, added by docker-compose.override.yaml\nacl dify_internal dstdomain localhost api agent_backend sandbox plugin_daemon\ncache_peer %s parent %s 0 no-query no-digest default name=corp_upstream%s\nalways_direct allow dify_internal\nnever_direct allow all\n'
+        "$${SSRF_UPSTREAM_PROXY_HOST}" "$${SSRF_UPSTREAM_PROXY_PORT:-8080}"
+        "$${SSRF_UPSTREAM_PROXY_LOGIN:+ login=$${SSRF_UPSTREAM_PROXY_LOGIN}}"
+        >> /etc/squid/squid.conf.template &&
+        echo "[override] upstream proxy: $${SSRF_UPSTREAM_PROXY_HOST}:$${SSRF_UPSTREAM_PROXY_PORT:-8080}";
+        fi &&
+        sed 's/\r$$//' /opt/dify-ssrf/docker-agent-entrypoint.sh > /docker-entrypoint.sh &&
+        chmod +x /docker-entrypoint.sh &&
+        exec /docker-entrypoint.sh
+
+# =============================================================================
+# Dify の Docker ネットワークのアドレス帯の固定
+# =============================================================================
+#
+# 【背景】
+#   Windows に Cisco SSE（Cisco Secure Client）を導入していて、社内で RFC 1918 の
+#   172.16.0.0/12 を使っている環境では、Secure Client がこの帯域を「社内ネットワーク宛て」
+#   としてルーティングすることがある。
+#   wslc（Docker と同じエンジン）は、ネットワークのサブネットを既定で 172.17〜172.31.x.x から
+#   自動で割り当てる（検証機では 172.17 / 172.18 / 172.19 / 172.20 が使われた）。その結果、
+#     - コンテナーから、社内の同じ帯域にあるホスト（DB・LLM の API など）に届かない
+#     - Windows ⇔ VM ⇔ コンテナー間の通信が不安定になる
+#   といった経路の衝突が起きる。
+#
+# 【対策】
+#   Dify が作るすべてのネットワークに、社内と重ならないアドレス帯を明示的に割り当てる
+#   （下の ipam）。割り当ては 10.250.0.0/24 〜 10.250.5.0/24。
+#
+# 【使う前に確認すること】
+#   - 下のサブネットが社内で使われていないこと。ネットワーク管理者に確認するか、Windows の
+#     `route print -4` で確認する。社内で 10.x を使っている場合は、空いている帯域に変更する。
+#   - 変更する場合も、10.0.0.0/8 / 172.16.0.0/12 / 192.168.0.0/16 の中から選ぶ。Dify の
+#     ssrf_proxy（Squid）は、この範囲のクライアントからの通信だけを受け付けるため
+#     （squid-common.conf.template の client_localnet）。
+#   - サブネットはネットワークごとに 1 つだけ（wslc は IPv4 のサブネット 1 つまで。IPv6 は不可）。
+#
+# 【適用のしかた】
+#   すでに起動したことがある場合、既存のネットワークはサブネットを変えられない。
+#   一度 down してから up し直す（down では名前付きボリュームのデータは消えない。-v は付けない）。
+#       wslc compose down
+#       wslc compose up -d
+#   down せずに up すると、次のエラーで止まる（検証機で確認）。
+#       wslc-compose: network 'dify_default' conflicts with the requested settings: ipam.subnet; ...
+#
+# 【確認のしかた】
+#       wslc network list
+#       wslc network inspect dify_default      # "Subnet" が 10.250.0.0/24 になっていること
+#
+# 【補足】
+#   - driver / internal などの元の設定は docker-compose.yaml 側の値がそのまま残り、
+#     ここで書いた ipam だけが重ねられる（wslc-compose 0.7.1 の --dry-run で確認済み）。
+#   - milvus / opensearch-net は、その profile を使うときだけ作られる。使わない場合も、
+#     定義を残しておいて問題はない。
+#   - Dify のアップデートでネットワークが追加された場合は、ここにも追記すること。
+#     確認方法：dify\docker\docker-compose.yaml の末尾の "networks:" セクション。
+#   - Docker の daemon.json（default-address-pools / bip）に相当する、自動割り当ての帯域を
+#     ホスト全体で変える設定は、wslc には用意されていない。wslc の既定のネットワーク
+#     （bridge = 172.17.0.0/16）や、他のプロジェクトのネットワークは、この設定では変わらない。
+#   - WSL2 のディストリビューション用の NAT（Windows 側の「vEthernet (WSL ...)」、検証機では
+#     172.21.160.0/20）も、この設定とは別。本手順は WSL ディストリを使わないので影響しないが、
+#     同じ PC で WSL ディストリも使う場合は、.wslconfig の networkingMode=mirrored などを検討する。
+# =============================================================================
+networks:
+  # 既定のネットワーク（api / worker / web / db / redis / nginx / elasticsearch など、ほぼ全サービス）
+  default:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.0.0/24
+          gateway: 10.250.0.1
+
+  # sandbox / api / ssrf_proxy 間の内部ネットワーク（外部接続なし）
+  ssrf_proxy_network:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.1.0/24
+          gateway: 10.250.1.1
+
+  # agent_ssrf_proxy と local_sandbox 間の内部ネットワーク
+  local_sandbox_proxy_network:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.2.0/24
+          gateway: 10.250.2.1
+
+  # agent_backend -> local_sandbox の制御用チャネル
+  agent_sandbox_network:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.3.0/24
+          gateway: 10.250.3.1
+
+  # ベクトル DB に Milvus を使う場合（profile: milvus）
+  milvus:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.4.0/24
+          gateway: 10.250.4.1
+
+  # ベクトル DB に OpenSearch を使う場合（profile: opensearch）
+  opensearch-net:
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.250.5.0/24
+          gateway: 10.250.5.1
+
+volumes:
+  dify_app_storage:
+  dify_plugin_daemon:
+  dify_db_postgres:
+  dify_redis:
+  dify_weaviate:
+  dify_sandbox_dependencies:
