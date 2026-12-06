@@ -90,7 +90,7 @@
 | 対話なしで完結する | `.env` の作成（トークン生成を含む）、override のコピー、設定の確認は、入力を求めない PowerShell のコマンドで書いてある |
 | 結果を機械的に判定できる | 各章の確認に、期待する出力を明記している（例：`Test-Path` が `True`、`wslc compose version` が `wslc-compose 0.7.1`、マウントの `Count` が 5、`-e VECTOR_STORE=elasticsearch-ja` を含む、`"Subnet": "10.250.0.0/24"`） |
 | 実行前に影響を確かめられる | `wslc compose --dry-run ...` で、実際に実行される wslc のコマンドを、何も変更せずに確認できる。ただし、すでにコンテナーが動いているときも、全コンテナーの作成計画を表示する（実際には変更のあるものだけが作り直される）。初回の確認と、生成されるコマンドの内容の確認に使う |
-| やり直しても壊れない | `wslc compose up -d` は、変更のないコンテナーをそのまま残す。`setup.cmd` は既存の `.env` を保持する。`wslc compose config` は何も変更しない |
+| やり直しても壊れない | `wslc compose up -d` は、変更のないコンテナーをそのまま残す。`setup.cmd` は既存の `.env` を保持する（足りない設定の行だけを追記する）。`wslc compose config` は何も変更しない |
 | 終了コードで成否が分かる | wslc-compose と `setup.cmd` / `dify.cmd` は、失敗すると終了コード 1 を返す（`$LASTEXITCODE`） |
 | 失敗時の判断材料がある | 付録 E に、エラーメッセージと対処を対応づけて書いてある |
 
@@ -381,12 +381,15 @@ Copy-Item ..\..\operations\dify-wslc\docker-compose.override.yaml .\docker-compo
 
 ### 4-2. .env の作成
 
-`.env.example` をもとに、次の 4 つを設定する。BOM なし・LF で書き出す。
+`.env.example` をもとに、次の 7 つを設定する。BOM なし・LF で書き出す。
 
 - Agent のローカルサンドボックス用トークン（32 バイトの乱数を 16 進数にしたもの）
 - 起動するサービスの組み合わせ（ベクトルストアを Weaviate から日本語対応の Elasticsearch に替える）
 - ベクトルストアの種類
 - プロジェクト名
+- アップロードできるファイルの大きさの上限（Dify の既定の 15 MB を 500 MB に上げる）
+- 一度にアップロードできるファイルの数（Dify の既定の 5 件を 20 件に増やす）
+- ログの時刻のタイムゾーン（Dify の既定の UTC を日本時間にする）
 
 ```powershell
 cd "$env:DIFY_WSLC_HOME\dify\docker"
@@ -398,15 +401,22 @@ $lines = (Get-Content .\.env.example) `
     -replace '^COMPOSE_PROFILES=.*$', 'COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration'
 $lines += '', '# Vector store: Elasticsearch with the Japanese analyzer (kuromoji)', 'VECTOR_STORE=elasticsearch-ja'
 $lines += '', '# Compose project name (otherwise the folder name "docker" is used)', 'COMPOSE_PROJECT_NAME=dify'
+$lines += '', '# Upload size limit for documents in MB (Dify default: 15) and the matching nginx request limit', 'UPLOAD_FILE_SIZE_LIMIT=500', 'NGINX_CLIENT_MAX_BODY_SIZE=550M'
+$lines += '', '# Number of files that can be uploaded at once (Dify default: 5)', 'UPLOAD_FILE_BATCH_LIMIT=20'
+$lines += '', '# Time zone of api/worker log timestamps (Dify default: UTC)', 'LOG_TZ=Asia/Tokyo'
 [IO.File]::WriteAllText("$PWD\.env", (($lines -join "`n") + "`n"))
-Select-String -Path .\.env -Pattern '^(COMPOSE_PROFILES|DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN|VECTOR_STORE|COMPOSE_PROJECT_NAME)='
+Select-String -Path .\.env -Pattern '^(COMPOSE_PROFILES|DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN|VECTOR_STORE|COMPOSE_PROJECT_NAME|UPLOAD_FILE_SIZE_LIMIT|NGINX_CLIENT_MAX_BODY_SIZE|UPLOAD_FILE_BATCH_LIMIT|LOG_TZ)='
 ```
 
-次の 4 行が表示されればよい：`COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration`、64 桁のトークン、`VECTOR_STORE=elasticsearch-ja`、`COMPOSE_PROJECT_NAME=dify`。
+次の 8 行が表示されればよい：`COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration`、64 桁のトークン、`VECTOR_STORE=elasticsearch-ja`、`COMPOSE_PROJECT_NAME=dify`、`UPLOAD_FILE_SIZE_LIMIT=500`、`NGINX_CLIENT_MAX_BODY_SIZE=550M`、`UPLOAD_FILE_BATCH_LIMIT=20`、`LOG_TZ=Asia/Tokyo`。
 
 - `COMPOSE_PROFILES`：起動するオプションのサービス。`elasticsearch-ja`（日本語の形態素解析器 kuromoji を入れた Elasticsearch）、`postgresql`、`collaboration`（共同編集）。Dify 標準の `weaviate` は使わない。
 - `VECTOR_STORE`：Dify がナレッジの保存と検索に使うベクトルストア。`elasticsearch-ja` にすると、Dify は日本語用のアナライザー（kuromoji で単語に分割し、活用形を基本形にそろえ、助詞などを除く）を設定したインデックスを作る。全文検索とハイブリッド検索の両方が使える。
 - `COMPOSE_PROJECT_NAME`：プロジェクト名。コンテナー名は `dify-api-1`、ボリューム名は `dify_dify_db_postgres` のようになる。指定しないとフォルダ名の `docker` になり、他のプロジェクトと衝突しやすい。
+- `UPLOAD_FILE_SIZE_LIMIT`：ナレッジやチャットにアップロードできる文書ファイル 1 件の上限（MB）。Dify の既定は 15 で、それより大きい PDF などを取り込めない。
+- `NGINX_CLIENT_MAX_BODY_SIZE`：入口の nginx が受け付けるリクエストの上限（Dify の既定は 100M）。`UPLOAD_FILE_SIZE_LIMIT` より少し大きくしておく（送信データの区切りなどの分）。この値は wslc-compose 0.7.1 では `.env` に書いても効かないため、override が nginx に渡している（付録 A-4）。
+- `UPLOAD_FILE_BATCH_LIMIT`：ナレッジに一度にアップロードできるファイルの数。Dify の既定は 5 で、研修で資料をまとめて取り込むときに足りない。
+- `LOG_TZ`：api と worker のログに出る時刻のタイムゾーン。Dify の既定は UTC。日本時間にしておくと、操作した時刻とログを照らし合わせやすい。
 
 > `COMPOSE_PROFILES` と `VECTOR_STORE` は必ず組で変える。`VECTOR_STORE` だけを変えると、Dify は存在しない Elasticsearch に接続しようとして失敗する。
 
@@ -595,6 +605,29 @@ wslc compose up -d --force-recreate
 - **変更は自動では反映されない。** wslc-compose がコンテナーを作り直すかどうかは、env ファイルそのものの内容で判定している。環境変数で展開した後の値は判定に使われない。そのため、値を変えたら `wslc compose up -d --force-recreate` で作り直す。
 - **設定し忘れると、既定値に戻ることがある。** 環境変数を設定しないまま `up -d` を実行しても、それだけではコンテナーは作り直されない。しかし、イメージの更新などで作り直しが起きた時点で、既定値に戻る。`EXPOSE_NGINX_PORT` などの公開ポートは compose ファイル本体で使われているので、設定し忘れると、その場で nginx がポート 80 で作り直される。
 
+### A-4. アップロードの上限を変える
+
+ファイルのアップロードの上限は、次の 2 か所で決まる。どちらかが小さいと、その値で止まる。
+
+| 場所 | 設定 | Dify の既定 | 本手順の値 | `.env` に書けば効くか |
+| --- | --- | --- | --- | --- |
+| Dify（api） | `UPLOAD_FILE_SIZE_LIMIT`（MB） | 15 | 500 | 効く（`.defaults` に値がなく、api には `.env` がそのまま渡る） |
+| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | wslc-compose 0.7.1 だけでは効かない。override が nginx に渡している |
+
+- **値を変える：** `.env` の 2 行を書き換えて、`wslc compose up -d --force-recreate` を実行する。nginx の値は、`UPLOAD_FILE_SIZE_LIMIT` より少し大きくしておく。
+- **既存の環境に追加する場合（この版より前の手順で作った `.env`）：** `.env` の末尾に `UPLOAD_FILE_SIZE_LIMIT=500`、`NGINX_CLIENT_MAX_BODY_SIZE=550M`、`UPLOAD_FILE_BATCH_LIMIT=20`、`LOG_TZ=Asia/Tokyo` の 4 行を追記する（4-2 で後から加えた設定）。あわせて、override を最新版にコピーし直す（4-1）。その後 `wslc compose up -d --force-recreate` を実行する（便利スクリプトの `setup.cmd` は、足りない行を自動で追記する）。
+- **確認する：** 次の 2 つが、それぞれ `500` と `client_max_body_size 550M;` を表示すればよい。
+
+  ```powershell
+  cd "$env:DIFY_WSLC_HOME\dify\docker"
+  wslc compose exec -T api printenv UPLOAD_FILE_SIZE_LIMIT
+  wslc compose exec -T nginx grep client_max_body_size /etc/nginx/nginx.conf
+  ```
+
+- **一度にアップロードできる数：** `UPLOAD_FILE_BATCH_LIMIT`（Dify の既定 5、本手順では 20）。`.env` に書けば効く。
+- **画像・動画・音声は別の上限：** `UPLOAD_IMAGE_FILE_SIZE_LIMIT`（既定 10）、`UPLOAD_VIDEO_FILE_SIZE_LIMIT`（既定 100）、`UPLOAD_AUDIO_FILE_SIZE_LIMIT`（既定 50）。いずれも `.env` に書けば効く（単位は MB）。
+- **大きなファイルの取り込みには時間とメモリが要る：** アップロードできても、ナレッジへの取り込み（テキストの抽出と分割、ベクトル化）には時間がかかる。Elasticsearch のメモリ上限は 2 GiB（Dify 標準）なので、数百 MB の文書は分割してから取り込むほうが確実。
+
 ## 付録 B. バックアップ
 
 DB のダンプを取る例。コンテナーの中でファイルに書き出してから、`wslc cp` で Windows 側にコピーする。PowerShell のパイプを経由させないので、文字コードや改行の変換が起きない。
@@ -639,6 +672,7 @@ cd docker
 - **Elasticsearch の調整：** wslc の VM は、Elasticsearch が推奨する `vm.max_map_count=262144` より小さい 65530 で、wslc からは変更できない。そこで override で `node.store.allow_mmap=false` を設定し、この値に依存しない読み書き方式にしている（Elasticsearch の公式ドキュメントにある代替策）。メモリ上限（2 GiB）、シングルノード構成、認証（ユーザー `elastic`、パスワード `elastic`）は Dify 標準の設定のまま。
 - **日本語解析プラグイン：** `VECTOR_STORE=elasticsearch-ja` のとき、Dify の Elasticsearch 起動スクリプトが `analysis-icu` と `analysis-kuromoji` をインストールしてから Elasticsearch を起動する。プラグインはコンテナーの中に入るので、コンテナーを作り直すたびに再取得する（合計約 16 MB）。
 - 起動するサービスは、`.env.example` の既定（`weaviate,postgresql,collaboration`）のうち、`weaviate` を `elasticsearch-ja` に替えたもの。Kibana（`elasticsearch` プロファイル）は起動しない。
+- **アップロードの上限：** `.env` で Dify の上限（`UPLOAD_FILE_SIZE_LIMIT=500`）を上げ、override で nginx の上限（`NGINX_CLIENT_MAX_BODY_SIZE`、既定 550M）を渡している。nginx の値は `envs\infrastructure\nginx.defaults` の `${...}` で決まり、wslc-compose 0.7.1 では `.env` から展開されないため（付録 A-4）。
 - **ネットワークのアドレス帯と SSRF プロキシ：** 付録 G を参照。
 
 ## 付録 E. トラブルシューティング
@@ -657,6 +691,7 @@ cd docker
 | `.env` に書いた設定が反映されない、または既定値に戻った | 付録 A の制約による。環境変数で設定し、`wslc compose up -d --force-recreate` |
 | `elasticsearch` が起動と停止を繰り返す。ログに `Failed to install the Japanese language analyzer plugin` | プラグインを artifacts.elastic.co から取得できていない。社内プロキシの環境では、プラグインのインストールコマンドにプロキシを設定する必要がある（例：override の `elasticsearch:` の `environment:` に `CLI_JAVA_OPTS: "-Dhttps.proxyHost=proxy.example.co.jp -Dhttps.proxyPort=8080"` を追加し、`wslc compose up -d`。Elasticsearch 8 のプラグインのインストールコマンドは `CLI_JAVA_OPTS` を読む。未検証） |
 | ナレッジの作成やファイルの取り込みが失敗し、api や worker のログに Elasticsearch への接続エラーが出る | Elasticsearch の起動が終わっていない（プラグインのインストール中）。`wslc compose ps` で `elasticsearch` が実行中になってから再試行する。`.env` の `COMPOSE_PROFILES` に `elasticsearch-ja` があるかも確認する |
+| 15 MB（または 100 MB）を超えるファイルをアップロードできない。「ファイルが大きすぎる」と表示される、または `413 Request Entity Too Large` になる | 15 MB で止まる場合は、`.env` に `UPLOAD_FILE_SIZE_LIMIT` がない。100 MB 前後で `413` になる場合は、nginx の上限が既定のまま（override が古い）。付録 A-4 のとおり `.env` と override を直し、`wslc compose up -d --force-recreate` |
 | ナレッジの検索設定で「ハイブリッド検索」を選べない | インデックス方法が「経済的」になっている。「高品質」にする（埋め込みモデルが必要） |
 | `network 'dify_default' conflicts with the requested settings: ipam.subnet` と表示されて止まる | サブネットを固定する前に作られたネットワークが残っている。`wslc compose down`（`-v` は付けない）の後に `wslc compose up -d`（付録 G-3） |
 | VPN（Cisco Secure Client など）に接続すると、Dify の画面が開けない、またはコンテナーから社内のサーバーに届かない | 社内のアドレス帯と、Dify のネットワークのアドレス帯が重なっている可能性がある。付録 G-1 の手順で確認する |
@@ -675,7 +710,7 @@ cd docker
 
 | ファイル | 役割 |
 | --- | --- |
-| `setup.cmd` / `setup.ps1` | 初期セットアップ（4 章の自動化）。前提ソフトウェアの確認、override のコピー、`.env` の作成、ポートの空きの確認、4-3 の設定の確認。何度実行してもよい（既存の `.env` は保持する） |
+| `setup.cmd` / `setup.ps1` | 初期セットアップ（4 章の自動化）。前提ソフトウェアの確認、override のコピー、`.env` の作成、ポートの空きの確認、4-3 の設定の確認。何度実行してもよい（既存の `.env` は保持し、後から手順書に加えた設定の行が足りなければ追記する） |
 | `dify.cmd` / `dify.ps1` | `wslc compose` の操作。`dify\docker` に移動し、`settings.psd1` の設定を環境変数にしてから、wslc-compose を呼び出す |
 | `settings.psd1` | ポートなどの設定（付録 A を自動化）。すべてコメントアウトのままなら既定値 |
 | `common.ps1` | 共通処理 |

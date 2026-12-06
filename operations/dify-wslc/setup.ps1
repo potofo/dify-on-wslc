@@ -48,12 +48,23 @@ if (Test-Path -LiteralPath $envPath) {
     if (-not ($lines -match '^DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN=\S+')) {
         Write-Ng ".env の DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN が空。.env を削除して再実行する"; exit 1
     }
-    if (-not ($lines -match '^COMPOSE_PROJECT_NAME=')) {
-        [IO.File]::AppendAllText($envPath, "`nCOMPOSE_PROJECT_NAME=dify`n")
-        Write-Ok '既存の .env に COMPOSE_PROJECT_NAME=dify を追記した'
-    } else {
-        Write-Ok '作成済み（変更しない）'
+    # 後から手順書に加えた設定が既存の .env になければ、追記する（既にある値は変えない）
+    $required = [ordered]@{
+        'COMPOSE_PROJECT_NAME'       = 'dify'
+        'UPLOAD_FILE_SIZE_LIMIT'     = '500'
+        'NGINX_CLIENT_MAX_BODY_SIZE' = '550M'
+        'UPLOAD_FILE_BATCH_LIMIT'    = '20'
+        'LOG_TZ'                     = 'Asia/Tokyo'
     }
+    $added = @()
+    foreach ($k in $required.Keys) {
+        if (-not ($lines -match "^$k=")) {
+            [IO.File]::AppendAllText($envPath, "`n$k=$($required[$k])`n")
+            $added += "$k=$($required[$k])"
+        }
+    }
+    if ($added.Count -gt 0) { Write-Ok "既存の .env に追記した: $($added -join ', ')" }
+    else { Write-Ok '作成済み（変更しない）' }
 } else {
     $bytes = New-Object byte[] 32
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
@@ -63,6 +74,9 @@ if (Test-Path -LiteralPath $envPath) {
         -replace '^COMPOSE_PROFILES=.*$', 'COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration'
     $lines += '', '# Vector store: Elasticsearch with the Japanese analyzer (kuromoji)', 'VECTOR_STORE=elasticsearch-ja'
     $lines += '', '# Compose project name (otherwise the folder name "docker" is used)', 'COMPOSE_PROJECT_NAME=dify'
+    $lines += '', '# Upload size limit for documents in MB (Dify default: 15) and the matching nginx request limit', 'UPLOAD_FILE_SIZE_LIMIT=500', 'NGINX_CLIENT_MAX_BODY_SIZE=550M'
+    $lines += '', '# Number of files that can be uploaded at once (Dify default: 5)', 'UPLOAD_FILE_BATCH_LIMIT=20'
+    $lines += '', '# Time zone of api/worker log timestamps (Dify default: UTC)', 'LOG_TZ=Asia/Tokyo'
     [IO.File]::WriteAllText($envPath, (($lines -join "`n") + "`n"))
     Write-Ok "作成した: $envPath（トークンを生成済み）"
 }

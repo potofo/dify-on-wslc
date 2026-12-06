@@ -26,6 +26,12 @@
 #   so the services below receive the value set in .env.
 #   The SSRF proxy allow-list (SSRF_PROXY_ALLOW_PRIVATE_*) is passed the same way.
 #
+# Upload size (see the comment on nginx, in Japanese)
+#   Dify's own limit is UPLOAD_FILE_SIZE_LIMIT (MB, default 15), read by api directly from .env.
+#   nginx also caps request bodies (NGINX_CLIENT_MAX_BODY_SIZE, default 100M) via nginx.defaults,
+#   which wslc-compose 0.7.1 does not expand from .env, so the value is passed explicitly below
+#   (default here: 550M, matching UPLOAD_FILE_SIZE_LIMIT=500 in the setup guide).
+#
 # plugin_daemon egress (see the comment on plugin_daemon, in Japanese)
 #   dify-plugin-daemon 0.6.15 ignores SSRF_PROXY_* and only honours HTTP(S)_PROXY / NO_PROXY,
 #   so by default plugins and package installs reach the network directly. HTTP(S)_PROXY is
@@ -163,6 +169,17 @@ services:
 
   # --- Config files: one read-only directory mount per service --------------
   nginx:
+    # アップロードの上限（nginx 側）：
+    #   ファイルのアップロードの上限は 2 か所で決まる。
+    #     - Dify（api）：.env の UPLOAD_FILE_SIZE_LIMIT（MB。Dify の既定は 15）。
+    #       api には .env がそのまま env ファイルとして渡るので、.env に書けば効く。
+    #     - nginx：client_max_body_size（Dify の既定は 100M）。値は envs/infrastructure/nginx.defaults の
+    #       NGINX_CLIENT_MAX_BODY_SIZE=${NGINX_CLIENT_MAX_BODY_SIZE:-100M} で決まるが、wslc-compose 0.7.1 は
+    #       この ${...} を .env から展開せず、nginx には .env も渡らない。そのため .env に書いても効かない。
+    #   そこで、ここで .env の値を明示的に渡す（VECTOR_STORE と同じ理由）。.env に書き忘れても 550M になる。
+    #   手順書では UPLOAD_FILE_SIZE_LIMIT=500 とし、nginx は送信データの区切りなどの分だけ余裕を持たせて 550M にしている。
+    environment:
+      NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-550M}
     volumes: !override
       - ./nginx:/opt/dify-nginx:ro
     entrypoint:

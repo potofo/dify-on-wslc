@@ -90,7 +90,7 @@ This guide is designed not only for people but also so that **an autonomous AI c
 | No interaction | Creating `.env` (including generating a token), copying the override, and checking the configuration are written as PowerShell commands that ask for no input |
 | Results can be checked mechanically | Each check states the expected output (for example, `Test-Path` returns `True`, `wslc compose version` shows `wslc-compose 0.7.1`, the mount `Count` is 5, the output contains `-e VECTOR_STORE=elasticsearch-ja`, `"Subnet": "10.250.0.0/24"`) |
 | Effects can be checked beforehand | `wslc compose --dry-run ...` shows the wslc commands that would run, without changing anything. Note that even when containers are already running, it shows a plan that creates every container (in reality, only changed containers are recreated). Use it for the first check and to inspect the generated commands |
-| Safe to rerun | `wslc compose up -d` leaves unchanged containers alone. `setup.cmd` keeps an existing `.env`. `wslc compose config` changes nothing |
+| Safe to rerun | `wslc compose up -d` leaves unchanged containers alone. `setup.cmd` keeps an existing `.env` (it only appends missing setting lines). `wslc compose config` changes nothing |
 | Success is shown by the exit code | wslc-compose and `setup.cmd` / `dify.cmd` return exit code 1 on failure (`$LASTEXITCODE`) |
 | Guidance on failure | Appendix E maps error messages to fixes |
 
@@ -381,12 +381,15 @@ Copy-Item ..\..\operations\dify-wslc\docker-compose.override.yaml .\docker-compo
 
 ### 4-2. Create .env
 
-Based on `.env.example`, set the following four items. The file is written without a BOM and with LF line endings.
+Based on `.env.example`, set the following seven items. The file is written without a BOM and with LF line endings.
 
 - The token for the Agent local sandbox (32 random bytes in hexadecimal)
 - The set of services to start (replacing the Weaviate vector store with Elasticsearch, which supports Japanese)
 - The vector store type
 - The project name
+- The maximum size of an uploaded file (raised from Dify's default of 15 MB to 500 MB)
+- The number of files that can be uploaded at once (raised from Dify's default of 5 to 20)
+- The time zone of log timestamps (changed from Dify's default of UTC to Japan time)
 
 ```powershell
 cd "$env:DIFY_WSLC_HOME\dify\docker"
@@ -398,15 +401,22 @@ $lines = (Get-Content .\.env.example) `
     -replace '^COMPOSE_PROFILES=.*$', 'COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration'
 $lines += '', '# Vector store: Elasticsearch with the Japanese analyzer (kuromoji)', 'VECTOR_STORE=elasticsearch-ja'
 $lines += '', '# Compose project name (otherwise the folder name "docker" is used)', 'COMPOSE_PROJECT_NAME=dify'
+$lines += '', '# Upload size limit for documents in MB (Dify default: 15) and the matching nginx request limit', 'UPLOAD_FILE_SIZE_LIMIT=500', 'NGINX_CLIENT_MAX_BODY_SIZE=550M'
+$lines += '', '# Number of files that can be uploaded at once (Dify default: 5)', 'UPLOAD_FILE_BATCH_LIMIT=20'
+$lines += '', '# Time zone of api/worker log timestamps (Dify default: UTC)', 'LOG_TZ=Asia/Tokyo'
 [IO.File]::WriteAllText("$PWD\.env", (($lines -join "`n") + "`n"))
-Select-String -Path .\.env -Pattern '^(COMPOSE_PROFILES|DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN|VECTOR_STORE|COMPOSE_PROJECT_NAME)='
+Select-String -Path .\.env -Pattern '^(COMPOSE_PROFILES|DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN|VECTOR_STORE|COMPOSE_PROJECT_NAME|UPLOAD_FILE_SIZE_LIMIT|NGINX_CLIENT_MAX_BODY_SIZE|UPLOAD_FILE_BATCH_LIMIT|LOG_TZ)='
 ```
 
-You should see these four lines: `COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration`, a 64-character token, `VECTOR_STORE=elasticsearch-ja`, and `COMPOSE_PROJECT_NAME=dify`.
+You should see these eight lines: `COMPOSE_PROFILES=elasticsearch-ja,postgresql,collaboration`, a 64-character token, `VECTOR_STORE=elasticsearch-ja`, `COMPOSE_PROJECT_NAME=dify`, `UPLOAD_FILE_SIZE_LIMIT=500`, `NGINX_CLIENT_MAX_BODY_SIZE=550M`, `UPLOAD_FILE_BATCH_LIMIT=20`, and `LOG_TZ=Asia/Tokyo`.
 
 - `COMPOSE_PROFILES`: optional services to start: `elasticsearch-ja` (Elasticsearch with the Japanese morphological analyzer kuromoji), `postgresql`, and `collaboration` (co-editing). Dify's default `weaviate` is not used.
 - `VECTOR_STORE`: the vector store Dify uses to store and search knowledge. With `elasticsearch-ja`, Dify creates indexes with a Japanese analyzer (kuromoji splits text into words, normalizes inflected forms, and removes particles and similar words). Both full-text search and hybrid search are available.
 - `COMPOSE_PROJECT_NAME`: the project name. Container names become like `dify-api-1` and volume names like `dify_dify_db_postgres`. Without it, the folder name `docker` is used, which easily collides with other projects.
+- `UPLOAD_FILE_SIZE_LIMIT`: the maximum size, in MB, of one document file uploaded to a knowledge base or a chat. Dify's default is 15, which rejects larger PDFs and similar files.
+- `NGINX_CLIENT_MAX_BODY_SIZE`: the maximum request size accepted by nginx at the entrance (Dify's default is 100M). Keep it a little larger than `UPLOAD_FILE_SIZE_LIMIT` (for the multipart overhead). With wslc-compose 0.7.1 this value has no effect when written only in `.env`, so the override passes it to nginx (Appendix A-4).
+- `UPLOAD_FILE_BATCH_LIMIT`: the number of files that can be uploaded to a knowledge base at once. Dify's default is 5, which is too few when importing a set of training materials.
+- `LOG_TZ`: the time zone of the timestamps in the api and worker logs. Dify's default is UTC. Japan time makes it easier to match log lines with the time of an operation.
 
 > Always change `COMPOSE_PROFILES` and `VECTOR_STORE` together. If you change only `VECTOR_STORE`, Dify tries to connect to an Elasticsearch that does not exist and fails.
 
@@ -595,6 +605,29 @@ wslc compose up -d --force-recreate
 - **Changes are not applied automatically.** wslc-compose decides whether to recreate a container from the contents of the env files themselves, not from the values after expansion with environment variables. After changing a value, recreate with `wslc compose up -d --force-recreate`.
 - **If you forget to set them, values may revert to the defaults.** Running `up -d` without the environment variables does not by itself recreate containers, but when a recreation happens for another reason (such as an image update), the defaults come back. Published ports such as `EXPOSE_NGINX_PORT` are used in the Compose file itself, so if you forget them, nginx is immediately recreated on port 80.
 
+### A-4. Change the upload size limit
+
+The upload size limit is set in two places. Whichever is smaller wins.
+
+| Where | Setting | Dify default | This guide | Works when written in `.env`? |
+| --- | --- | --- | --- | --- |
+| Dify (api) | `UPLOAD_FILE_SIZE_LIMIT` (MB) | 15 | 500 | Yes (no value in `.defaults`, and api receives `.env` as an env file) |
+| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | Not with wslc-compose 0.7.1 alone. The override passes it to nginx |
+
+- **To change the values:** edit the two lines in `.env` and run `wslc compose up -d --force-recreate`. Keep the nginx value a little larger than `UPLOAD_FILE_SIZE_LIMIT`.
+- **To add them to an existing environment (a `.env` created with an earlier version of this guide):** append the four lines `UPLOAD_FILE_SIZE_LIMIT=500`, `NGINX_CLIENT_MAX_BODY_SIZE=550M`, `UPLOAD_FILE_BATCH_LIMIT=20`, and `LOG_TZ=Asia/Tokyo` to the end of `.env` (the settings added to 4-2 later). Also copy the latest override again (4-1). Then run `wslc compose up -d --force-recreate` (the helper script `setup.cmd` appends missing lines automatically).
+- **To check:** the two commands below should print `500` and `client_max_body_size 550M;`.
+
+  ```powershell
+  cd "$env:DIFY_WSLC_HOME\dify\docker"
+  wslc compose exec -T api printenv UPLOAD_FILE_SIZE_LIMIT
+  wslc compose exec -T nginx grep client_max_body_size /etc/nginx/nginx.conf
+  ```
+
+- **Number of files per upload:** `UPLOAD_FILE_BATCH_LIMIT` (Dify default 5, 20 in this guide). It works when written in `.env`.
+- **Images, video, and audio have their own limits:** `UPLOAD_IMAGE_FILE_SIZE_LIMIT` (default 10), `UPLOAD_VIDEO_FILE_SIZE_LIMIT` (default 100), and `UPLOAD_AUDIO_FILE_SIZE_LIMIT` (default 50). All of them work when written in `.env` (in MB).
+- **Large files take time and memory to ingest:** even if a file uploads, ingesting it into a knowledge base (text extraction, chunking, and embedding) takes time. Elasticsearch is limited to 2 GiB of memory (the Dify default), so splitting documents of several hundred MB before ingesting them is more reliable.
+
 ## Appendix B. Backup
 
 Example of dumping the database. Write the dump to a file inside the container and copy it to Windows with `wslc cp`. Because the data does not pass through a PowerShell pipeline, no character-encoding or line-ending conversion happens.
@@ -639,6 +672,7 @@ For the overall layout, see the figure in "The environment you will build" at th
 - **Elasticsearch adjustment:** the wslc VM has `vm.max_map_count` of 65530, lower than the 262144 Elasticsearch recommends, and wslc cannot change it. The override therefore sets `node.store.allow_mmap=false`, a storage mode that does not depend on this value (the alternative documented by Elasticsearch). The memory limit (2 GiB), single-node configuration, and authentication (user `elastic`, password `elastic`) remain Dify's defaults.
 - **Japanese analysis plugins:** when `VECTOR_STORE=elasticsearch-ja`, Dify's Elasticsearch entrypoint script installs `analysis-icu` and `analysis-kuromoji` before starting Elasticsearch. The plugins live inside the container, so they are downloaded again every time the container is recreated (about 16 MB in total).
 - The services started are those of the `.env.example` default (`weaviate,postgresql,collaboration`) with `weaviate` replaced by `elasticsearch-ja`. Kibana (the `elasticsearch` profile) is not started.
+- **Upload size limit:** `.env` raises Dify's limit (`UPLOAD_FILE_SIZE_LIMIT=500`), and the override passes nginx's limit (`NGINX_CLIENT_MAX_BODY_SIZE`, default 550M). The nginx value comes from a `${...}` in `envs\infrastructure\nginx.defaults`, which wslc-compose 0.7.1 does not expand from `.env` (Appendix A-4).
 - **Network address ranges and the SSRF proxy:** see Appendix G.
 
 ## Appendix E. Troubleshooting
@@ -657,6 +691,7 @@ For the overall layout, see the figure in "The environment you will build" at th
 | A setting in `.env` is not applied, or reverted to the default | Because of the limitation in Appendix A. Set it as an environment variable and run `wslc compose up -d --force-recreate` |
 | `elasticsearch` keeps restarting and the log shows `Failed to install the Japanese language analyzer plugin` | The plugins cannot be downloaded from artifacts.elastic.co. Behind a corporate proxy, the plugin installer needs proxy settings (for example, add `CLI_JAVA_OPTS: "-Dhttps.proxyHost=proxy.example.co.jp -Dhttps.proxyPort=8080"` to `environment:` of `elasticsearch:` in the override and run `wslc compose up -d`; the Elasticsearch 8 plugin installer reads `CLI_JAVA_OPTS`; not verified) |
 | Creating a knowledge base or importing files fails, and api or worker logs show Elasticsearch connection errors | Elasticsearch has not finished starting (it is installing plugins). Retry after `elasticsearch` is running in `wslc compose ps`. Also check that `COMPOSE_PROFILES` in `.env` includes `elasticsearch-ja` |
+| Files over 15 MB (or 100 MB) cannot be uploaded: "file too large" is shown, or `413 Request Entity Too Large` is returned | If it stops at 15 MB, `.env` has no `UPLOAD_FILE_SIZE_LIMIT`. If you get `413` at around 100 MB, nginx still uses its default limit (the override is outdated). Fix `.env` and the override as in Appendix A-4, then run `wslc compose up -d --force-recreate` |
 | "Hybrid Search" cannot be selected in the knowledge base's retrieval setting | The index method is "Economical". Use "High Quality" (an embedding model is required) |
 | It stops with `network 'dify_default' conflicts with the requested settings: ipam.subnet` | A network created before the subnets were fixed still exists. Run `wslc compose down` (without `-v`) and then `wslc compose up -d` (Appendix G-3) |
 | After connecting to the VPN (Cisco Secure Client, etc.), the Dify UI cannot be opened, or containers cannot reach internal servers | The corporate address ranges may overlap with Dify's networks. Check with the steps in Appendix G-1 |
@@ -675,7 +710,7 @@ For the overall layout, see the figure in "The environment you will build" at th
 
 | File | Role |
 | --- | --- |
-| `setup.cmd` / `setup.ps1` | Initial setup (automates chapter 4): checks the prerequisites, copies the override, creates `.env`, checks free ports, and runs the checks in 4-3. Safe to run repeatedly (an existing `.env` is kept) |
+| `setup.cmd` / `setup.ps1` | Initial setup (automates chapter 4): checks the prerequisites, copies the override, creates `.env`, checks free ports, and runs the checks in 4-3. Safe to run repeatedly (an existing `.env` is kept; setting lines added to this guide later are appended if missing) |
 | `dify.cmd` / `dify.ps1` | `wslc compose` operations: moves to `dify\docker`, turns the settings in `settings.psd1` into environment variables, and calls wslc-compose |
 | `settings.psd1` | Settings such as ports (automates Appendix A). Defaults are used while everything is commented out |
 | `common.ps1` | Shared functions |
