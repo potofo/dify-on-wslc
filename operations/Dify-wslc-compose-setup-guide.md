@@ -1,12 +1,12 @@
-![Dify 1.20.0 × wslc compose: start Dify from PowerShell with wslc compose](images/dify-wslc-header.svg)
+![Dify 1.21.0 × wslc compose: start Dify from PowerShell with wslc compose](images/dify-wslc-header.svg)
 
-# Running Dify 1.20.0 with wslc-compose (native Windows)
+# Running Dify 1.21.0 with wslc-compose (native Windows)
 
-Audience: people who want to run Dify 1.20.0 on Windows 11 with WSL containers (`wslc`)
-Versions: WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.20.0
-Background research: [wslc-compose support and Dify 1.20.0 feasibility](../research/wslc-compose-support-and-dify-1.20.0-feasibility.md)
+Audience: people who want to run Dify 1.21.0 on Windows 11 with WSL containers (`wslc`)
+Versions: WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.21.0
+Background research: [wslc-compose support and Dify 1.20.0 feasibility](../research/wslc-compose-support-and-dify-1.20.0-feasibility.md) (researched on 1.20.0)
 
-> **Verification status (2026-12-06):** In addition to a dry-run verification of every chapter, all services were started on a test PC and the API, the web UI, Japanese text analysis, and data persistence were checked (see the [execution report](Dify-1.20.0-wslc-compose-execution-report.md)). A user then completed the initial setup in the Dify UI, installed a plugin, built a knowledge base, ran a chat, and tried hybrid search. **Operation behind Cisco Secure Access (Cisco SSE) on a corporate PC has not been verified.**
+> **Verification status (2026-12-19):** On Dify 1.20.0, every chapter passed dry-run verification ([verification report](Dify-1.20.0-wslc-compose-verification-report.md)), and all services were started on a test PC where the API, the web UI, initial setup, a plugin, a Japanese knowledge base, chat, hybrid search, and data persistence were confirmed ([execution report](Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff was reviewed, `docker-compose.override.yaml` was updated (`worker_external_agents`), `wslc-compose config` / `--dry-run up -d` were verified (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, and `1.21.0` / `0.6.17-local` images), and actual startup on the test PC was verified. **Operation behind Cisco Secure Access (Cisco SSE) on a corporate PC has not been verified.**
 
 This guide is written so that it can be followed by a person, and also **run automatically by an autonomous AI coding agent** (see "Automated execution by an autonomous AI agent").
 
@@ -39,7 +39,7 @@ Appendix D explains the design in detail (what the override changes and why).
 | --- | --- | --- | --- | --- |
 | 0 | Register the project folder as an environment variable | `$env:DIFY_WSLC_HOME` | 1-2 | First time only |
 | 1 | Install uv and wslc-compose, and set the execution policy and PATH | `uv tool install`, `wslc compose version` | Chapter 2 | First time only |
-| 2 | Get Dify 1.20.0 | `git clone ... dify` | Chapter 3 | First time only |
+| 2 | Get Dify 1.21.0 | `git clone ... dify` | Chapter 3 | First time only |
 | 3 | Copy the override, create `.env`, and check the configuration | `wslc compose config` | Chapter 4 | First time only |
 | 4 | Start Dify and open it in a browser | `wslc compose up -d` | Chapters 5 and 6 | Every time |
 
@@ -197,13 +197,13 @@ This project (the folder containing `operations` and other folders) can be place
 
 ```text
 <project folder>\                     ← $env:DIFY_WSLC_HOME (e.g. D:\work\dify-on-wslc)
-├─ dify\                              ← Dify 1.20.0 (git clone; do not modify)
+├─ dify\                              ← Dify 1.21.0 (git clone; do not modify)
 │  └─ docker\                         ← folder where you run wslc compose
 │     ├─ docker-compose.yaml          ← Dify itself (do not modify)
 │     ├─ .env                         ← created in chapter 4 (ignored by Dify's .gitignore)
 │     └─ docker-compose.override.yaml ← copied in chapter 4 (ignored by Dify's .gitignore)
 ├─ operations\
-│  ├─ Dify-1.20.0-wslc-compose-setup-guide.md (this guide)
+│  ├─ Dify-wslc-compose-setup-guide.md (this guide)
 │  └─ dify-wslc\
 │     ├─ docker-compose.override.yaml ← master copy of the override (Appendix D)
 │     └─ setup.cmd / dify.cmd, etc.   ← helper scripts (Appendix F)
@@ -349,8 +349,8 @@ Run in a **non-elevated** PowerShell (chapter 3 and later also use a non-elevate
 
 ```powershell
 cd "$env:DIFY_WSLC_HOME"
-git clone -c core.autocrlf=false --depth 1 --branch 1.20.0 https://github.com/langgenius/dify.git dify
-git -C dify describe --tags     # 1.20.0
+git clone -c core.autocrlf=false --depth 1 --branch 1.21.0 https://github.com/langgenius/dify.git dify
+git -C dify describe --tags     # 1.21.0
 ```
 
 - `core.autocrlf=false` keeps LF line endings in shell scripts and configuration files (they are read by Linux inside the containers).
@@ -518,7 +518,7 @@ $body = [Text.Encoding]::UTF8.GetBytes('{"analyzer":"kuromoji","text":"\u6771\u4
 Hybrid search combines vector search, which finds results by similarity of meaning, with full-text search by keywords (this is where kuromoji is used). It is configured per knowledge base in the Dify UI.
 
 1. First, enable an **embedding model** in Dify under "Settings" → "Model Provider". A rerank model is optional.
-2. Create a knowledge base under "Knowledge", import files, and on the "Chunk Settings" screen choose the following (UI labels follow Dify 1.20.0's English UI).
+2. Create a knowledge base under "Knowledge", import files, and on the "Chunk Settings" screen choose the following (UI labels are based on Dify 1.20.0's English UI).
    - **Index Method: "High Quality"** (choosing "Economical" creates a keyword index that does not use Elasticsearch, and hybrid search cannot be selected)
    - **Retrieval Setting: "Hybrid Search"**. Choose how vector and full-text results are combined: "Weighted Score" (set the weight of each) or "Rerank Model".
 3. For an existing knowledge base, change it under the knowledge base's settings → "Retrieval Setting". You can check results with Japanese queries in "Retrieval Test".
@@ -658,6 +658,11 @@ Before starting, check the following:
 3. **Changes to the services the override rewrites:** check whether the `volumes` / `entrypoint` of `nginx`, `ssrf_proxy`, and `agent_ssrf_proxy`, and the file names under `nginx\` and `ssrf_proxy\`, changed. If they did, update the files copied by `cp` in the override.
 4. If everything is fine, run `wslc compose pull` → `wslc compose up -d`. Only services whose configuration changed are recreated.
 
+> **Notes when updating from Dify 1.20.0 to 1.21.0:**
+> - Copy the latest `operations\dify-wslc\docker-compose.override.yaml` into `dify\docker\` again (it includes settings for `worker_external_agents`, added under the `external-agents` profile in 1.21.0).
+> - If your existing environment runs RAG pipelines, follow Dify's `docker/README.md` guidance: pause new pipeline runs and let the `pipeline` and `priority_pipeline` queues drain before replacing workers.
+> - Starting in 1.21.0, Agent control-plane authentication (`DIFY_AGENT_API_TOKEN`) fails closed (returning HTTP 503 if unset or blank). In the default setup, `envs/core-services/dify-agent.defaults` and `api.defaults` share the same default development token, so startup still works unless you explicitly blank it. If you set a custom token, note that it is defined in `.defaults` and must be passed via PowerShell environment variables (or `settings.psd1`; see Appendix A-1).
+
 ## Appendix D. Design notes
 
 For the overall layout, see the figure in "The environment you will build" at the beginning. This appendix explains what the override changes to achieve that layout, and why.
@@ -668,7 +673,7 @@ For the overall layout, see the figure in "The environment you will build" at th
   - nginx and the two Squid proxies mount their configuration folder once, read-only, and copy the files into place at startup.
   - This also guards against the "about 15 mounts per session" limit. The limit did not occur on wslc 3.0.5.0 ([mount-limit investigation](../research/wslc-mount-limit-investigation.md)), but the mechanism still exists in the WSL source code.
 - **How wslc-compose works:** it reads the Compose files and runs commands such as `wslc network create` / `wslc volume create` / `wslc run` in dependency order. It has no daemon and no state file; state is kept in container labels (`com.wslc-compose.*`). You can always see the commands that would run with `wslc compose --dry-run ...`.
-- **Passing the vector store:** wslc-compose 0.7.1 expands `VECTOR_STORE=${VECTOR_STORE-weaviate}` in `envs\core-services\api-worker.defaults` without reading the root `.env`, so without a workaround, api and worker fall back to `weaviate`. The override adds `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` to api / api_websocket / worker / worker_beat. `environment` belongs to the Compose file itself, so it is expanded from `.env`, and in wslc it takes precedence over env files (`-e` overrides `--env-file`; confirmed on a real machine).
+- **Passing the vector store:** wslc-compose 0.7.1 expands `VECTOR_STORE=${VECTOR_STORE-weaviate}` in `envs\core-services\api-worker.defaults` without reading the root `.env`, so without a workaround, api and worker fall back to `weaviate`. The override adds `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` to api / api_websocket / worker / worker_beat (and the profile-gated `worker_external_agents` / `worker_knowledge_fs_upgrade`). `environment` belongs to the Compose file itself, so it is expanded from `.env`, and in wslc it takes precedence over env files (`-e` overrides `--env-file`; confirmed on a real machine).
 - **Elasticsearch adjustment:** the wslc VM has `vm.max_map_count` of 65530, lower than the 262144 Elasticsearch recommends, and wslc cannot change it. The override therefore sets `node.store.allow_mmap=false`, a storage mode that does not depend on this value (the alternative documented by Elasticsearch). The memory limit (2 GiB), single-node configuration, and authentication (user `elastic`, password `elastic`) remain Dify's defaults.
 - **Japanese analysis plugins:** when `VECTOR_STORE=elasticsearch-ja`, Dify's Elasticsearch entrypoint script installs `analysis-icu` and `analysis-kuromoji` before starting Elasticsearch. The plugins live inside the container, so they are downloaded again every time the container is recreated (about 16 MB in total).
 - The services started are those of the `.env.example` default (`weaviate,postgresql,collaboration`) with `weaviate` replaced by `elasticsearch-ja`. Kibana (the `elasticsearch` profile) is not started.
@@ -844,7 +849,7 @@ SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
 
 ### G-5. Routing plugin_daemon's outbound traffic through ssrf_proxy
 
-**Facts (confirmed in the source code of Dify 1.20.0 / dify-plugin-daemon 0.6.15)**
+**Facts (confirmed in the source code of Dify 1.20.0 / dify-plugin-daemon 0.6.15; Dify 1.21.0 ships 0.6.17-local)**
 
 - api and worker send outbound HTTP traffic through `SSRF_PROXY_HTTP_URL` / `SSRF_PROXY_HTTPS_URL` (that is, ssrf_proxy).
 - **plugin_daemon, however, does not read these settings.** It receives the same values through `api-worker.defaults`, but its code never references them. plugin_daemon uses only the standard `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`.
@@ -863,7 +868,7 @@ It sets `HTTP_PROXY` / `HTTPS_PROXY` = `http://ssrf_proxy:3128` on plugin_daemon
   - `api` (Dify itself) is excluded so that Squid does not deny plugins fetching files from Dify, for example.
   - `10.250.0.0/24` and `10.250.1.0/24` are the networks plugin_daemon belongs to. They are excluded so that the health checks plugin_daemon runs between cluster nodes (`http://<node IP>:5002/health/check`) are not sent to Squid and denied (on the test PC, `TCP_DENIED` was observed right after plugin_daemon was recreated, and this setting fixed it). If you change the subnets in Appendix G-2, change this value in the override too.
 - plugin_daemon's startup order is also adjusted so that ssrf_proxy starts first.
-- **PyPI mirror auto-detection is disabled (`PIP_MIRROR_AUTO_DETECT=false`).** By default, plugin_daemon (0.6.15) connects to PyPI mirrors in China (`mirrors.aliyun.com`, `pypi.tuna.tsinghua.edu.cn`) at every start to test them, and if one is faster than the official pypi.org, it installs plugin dependencies from that mirror. Dify's configuration files have no such item, and in the real startup on the test PC, connections to both mirrors were recorded in the ssrf_proxy log. To pin the source of dependencies to the official pypi.org, the override disables it.
+- **PyPI mirror auto-detection is disabled (`PIP_MIRROR_AUTO_DETECT=false`).** By default, plugin_daemon (confirmed in 0.6.15 source) connects to PyPI mirrors in China (`mirrors.aliyun.com`, `pypi.tuna.tsinghua.edu.cn`) at every start to test them, and if one is faster than the official pypi.org, it installs plugin dependencies from that mirror. Dify's configuration files have no such item, and in the real startup on the test PC, connections to both mirrors were recorded in the ssrf_proxy log. To pin the source of dependencies to the official pypi.org, the override disables it.
   - To use an internal PyPI mirror, set `PIP_MIRROR_URL=<mirror URL>` in `dify\docker\.env` (the override passes it to plugin_daemon). If the mirror is internal, also add it to the allow-list in G-4.
   - To re-enable auto-detection, set `PIP_MIRROR_AUTO_DETECT=true` in `.env`.
 
@@ -975,5 +980,5 @@ In Cisco SSE environments, name resolution inside the containers may reach the i
 
 - wslc-compose: https://github.com/bacarndiaye/wslc-compose (v0.7.1, PyPI: https://pypi.org/project/wslc-compose/0.7.1 )
 - uv: https://docs.astral.sh/uv/
-- Dify 1.20.0 docker: https://github.com/langgenius/dify/tree/1.20.0/docker
+- Dify 1.21.0 docker: https://github.com/langgenius/dify/tree/1.21.0/docker
 - WSL mount-limit message (`MessageWslcTooManyVirtioFsShares`, still present in master as of 2026-12-04): https://github.com/microsoft/WSL/blob/master/localization/strings/en-US/Resources.resw

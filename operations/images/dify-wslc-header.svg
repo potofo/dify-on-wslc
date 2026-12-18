@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
-  <title id="title">Run Dify 1.20.0 with wslc compose</title>
+  <title id="title">Run Dify 1.21.0 with wslc compose</title>
   <desc id="desc">Header illustration: PowerShell starts WSL containers with wslc compose to run Dify, with icons for Japanese search (kuromoji), the SSRF proxy, and corporate-network support.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -38,7 +38,7 @@
 
   <!-- Title block -->
   <rect x="48" y="58" width="6" height="96" rx="3" fill="url(#accent)"/>
-  <text x="72" y="98" class="title">Dify 1.20.0 × wslc compose</text>
+  <text x="72" y="98" class="title">Dify 1.21.0 × wslc compose</text>
   <text x="72" y="136" class="sub">Run Dify natively on Windows 11 — setup guide</text>
 
   <!-- Feature tags -->

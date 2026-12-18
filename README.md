@@ -1,14 +1,14 @@
-![Dify 1.20.0 × wslc compose](operations/images/dify-wslc-header.svg)
+![Dify 1.21.0 × wslc compose](operations/images/dify-wslc-header.svg)
 
 # dify-on-wslc
 
 **English** | [Japanese](README.ja-JP.md)
 
-Run [Dify](https://github.com/langgenius/dify) 1.20.0 natively on Windows 11 with **WSL containers (`wslc`)** and [wslc-compose](https://github.com/bacarndiaye/wslc-compose) — no Docker Desktop and no Ubuntu distribution to install.
+Run [Dify](https://github.com/langgenius/dify) 1.21.0 natively on Windows 11 with **WSL containers (`wslc`)** and [wslc-compose](https://github.com/bacarndiaye/wslc-compose) — no Docker Desktop and no Ubuntu distribution to install.
 
 This repository contains a step-by-step setup guide (in English and Japanese), a `docker-compose.override.yaml` that adapts Dify to wslc and to corporate networks, helper scripts, and the research and verification records behind them. Dify's own files are never modified, so you can update Dify with `git checkout <tag>`.
 
-> **Status (2026-12-06):** Verified on a personal Windows 11 PC (WSL / wslc 3.0.5.0, wslc-compose 0.7.1): all 15 containers start, and initial setup, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), chat, and hybrid search work. **Not yet verified on a corporate PC behind Cisco Secure Access / Secure Client.** See the [execution report](operations/Dify-1.20.0-wslc-compose-execution-report.md).
+> **Status (2026-12-19):** Verified on a personal Windows 11 PC (WSL / wslc 3.0.5.0, wslc-compose 0.7.1) with Dify 1.20.0: all 15 containers started, and initial setup, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), chat, and hybrid search worked (see the [execution report](operations/Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff has been reviewed, the override updated, `wslc-compose config` / `--dry-run up -d` verified (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`), and actual startup verified on the personal PC. **Operation on a corporate PC behind Cisco Secure Access / Secure Client has not been verified.**
 
 ## What you get
 
@@ -36,11 +36,11 @@ Plan for 20 GB of free disk (images are about 9 GB), 8 GiB of RAM, and free port
 
 ## Getting started
 
-Follow **[the setup procedure](operations/Dify-1.20.0-wslc-compose-setup-guide.md)** (in `operations/`; a Japanese version is also available). In outline:
+Follow **[the setup procedure](operations/Dify-wslc-compose-setup-guide.md)** (in `operations/`; a Japanese version is also available). In outline:
 
 1. Register this folder as `$env:DIFY_WSLC_HOME`.
 2. Install uv and wslc-compose 0.7.1, set the execution policy to RemoteSigned, and put the wslc-compose wrapper first on `PATH` so that `wslc compose` works.
-3. Clone Dify 1.20.0 into `dify\`.
+3. Clone Dify 1.21.0 into `dify\`.
 4. Copy the override into `dify\docker\` and create `.env`.
 5. Run `wslc compose up -d` in `dify\docker\` and open `http://localhost/install`.
 
@@ -72,9 +72,9 @@ wslc-compose down
 ```text
 dify-on-wslc/
 ├─ operations/
-│  ├─ Dify-1.20.0-wslc-compose-setup-guide.md          Setup guide (main document)
-│  ├─ Dify-1.20.0-wslc-compose-verification-report.md  Dry-run verification report
-│  ├─ Dify-1.20.0-wslc-compose-execution-report.md     Execution report (real startup)
+│  ├─ Dify-wslc-compose-setup-guide.md                 Setup guide (main document)
+│  ├─ Dify-1.20.0-wslc-compose-verification-report.md  Dry-run verification report (1.20.0)
+│  ├─ Dify-1.20.0-wslc-compose-execution-report.md     Execution report (real startup, 1.20.0)
 │  ├─ dify-wslc/
 │  │  ├─ docker-compose.override.yaml                The override (copied into dify/docker/)
 │  │  ├─ setup.cmd / setup.ps1                       Initial setup helper
@@ -86,7 +86,7 @@ dify-on-wslc/
 │  ├─ dify-on-wslc-status.md                         Project status and decision record
 │  ├─ wslc-compose-support-and-dify-1.20.0-feasibility.md   wslc-compose support and limitations
 │  └─ wslc-mount-limit-investigation.md              Mount-limit investigation on wslc 3.0.5
-├─ dify/                                             Dify 1.20.0 clone (created by the guide; not part of this repository)
+├─ dify/                                             Dify 1.21.0 clone (created by the guide; not part of this repository)
 ├─ README.md
 └─ LICENSE.txt
 ```

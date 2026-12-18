@@ -3,7 +3,7 @@
 # Dify 1.20.0 wslc-compose Setup Guide: Dry-Run Verification Report
 
 Verification date: 2026-12-06
-Scope: [Dify 1.20.0 wslc-compose setup guide](Dify-1.20.0-wslc-compose-setup-guide.md) (current version) and the full set of files under [dify-wslc/](dify-wslc/) (override, helper scripts, `settings.psd1`)
+Scope: [Dify wslc-compose setup guide](Dify-wslc-compose-setup-guide.md) (1.20.0 revision at the time of verification) and the full set of files under [dify-wslc/](dify-wslc/) (override, helper scripts, `settings.psd1`)
 Verifier: AI agent (Claude Code). The commands in the guide were run as written in PowerShell.
 
 ## Conclusion

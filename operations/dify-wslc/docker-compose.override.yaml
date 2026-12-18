@@ -1,4 +1,4 @@
-# docker-compose.override.yaml for running Dify 1.20.0 with wslc-compose 0.7.1
+# docker-compose.override.yaml for running Dify 1.21.0 with wslc-compose 0.7.1
 #
 # Copy this file to dify/docker/ next to Dify's docker-compose.yaml.
 # wslc-compose (and Docker Compose) load it automatically on top of the Dify file.
@@ -33,7 +33,8 @@
 #   (default here: 550M, matching UPLOAD_FILE_SIZE_LIMIT=500 in the setup guide).
 #
 # plugin_daemon egress (see the comment on plugin_daemon, in Japanese)
-#   dify-plugin-daemon 0.6.15 ignores SSRF_PROXY_* and only honours HTTP(S)_PROXY / NO_PROXY,
+#   dify-plugin-daemon (confirmed in 0.6.15 source; 0.6.17-local in Dify 1.21.0) ignores
+#   SSRF_PROXY_* and only honours HTTP(S)_PROXY / NO_PROXY,
 #   so by default plugins and package installs reach the network directly. HTTP(S)_PROXY is
 #   pointed at ssrf_proxy so that the same SSRF rules and allow-list apply to plugins.
 #
@@ -67,6 +68,12 @@ services:
     volumes:
       - dify_app_storage:/app/api/storage
 
+  worker_external_agents:
+    environment:
+      VECTOR_STORE: ${VECTOR_STORE:-weaviate}
+    volumes:
+      - dify_app_storage:/app/api/storage
+
   worker_beat:
     environment:
       VECTOR_STORE: ${VECTOR_STORE:-weaviate}
@@ -79,9 +86,9 @@ services:
 
   plugin_daemon:
     # 【plugin_daemon の外部通信を ssrf_proxy 経由にする】
-    #   Dify 1.20.0 の plugin_daemon（dify-plugin-daemon 0.6.15）は、api / worker が使う
-    #   SSRF_PROXY_HTTP_URL / SSRF_PROXY_HTTPS_URL を読まない（ソースで確認）。参照するのは標準の
-    #   HTTP_PROXY / HTTPS_PROXY / NO_PROXY だけで、Dify 標準の構成ではこれらが未設定のため、
+    #   plugin_daemon（Dify 1.20.0 の dify-plugin-daemon 0.6.15 のソースで確認。Dify 1.21.0 では
+    #   0.6.17-local）は、api / worker が使う SSRF_PROXY_HTTP_URL / SSRF_PROXY_HTTPS_URL を読まない。
+    #   参照するのは標準の HTTP_PROXY / HTTPS_PROXY / NO_PROXY だけで、Dify 標準の構成ではこれらが未設定のため、
     #   次の通信が default ネットワークから直接インターネット・社内ネットワークへ出ていく。
     #     - マーケットプレイスからのプラグインのダウンロード（Go の標準 HTTP クライアント）
     #     - プラグインの依存パッケージのインストール（uv pip install。PyPI など）
@@ -121,7 +128,7 @@ services:
       # networks: のサブネットを変えた場合は、ここも合わせて変える。
       NO_PROXY: ${PLUGIN_DAEMON_NO_PROXY-localhost,127.0.0.1,api,plugin_daemon,10.250.0.0/24,10.250.1.0/24}
       # 【PyPI ミラーの自動選択を無効にする】
-      #   dify-plugin-daemon 0.6.15 は、既定（PIP_MIRROR_AUTO_DETECT=true）で、起動のたびに
+      #   dify-plugin-daemon（0.6.15 のソースで確認）は、既定（PIP_MIRROR_AUTO_DETECT=true）で、起動のたびに
       #   https://mirrors.aliyun.com/pypi/simple/ と https://pypi.tuna.tsinghua.edu.cn/simple/ に
       #   試しに接続し、公式の pypi.org より 10% 以上速ければ、プラグインの依存パッケージを
       #   そのミラーから取得する（cmd/server/main.go の applyPipMirrorAutoDetect。Dify の設定ファイルには

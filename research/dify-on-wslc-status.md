@@ -1,6 +1,6 @@
 # Dify on WSLC — Project Status
 
-Updated: 2026-12-06
+Updated: 2026-12-19
 
 ## Goal and current judgment
 
@@ -8,6 +8,7 @@ For internal Dify hands-on sessions, we want to reduce the effort of preparing a
 
 - **Candidate for validation (leading):** Start Dify from PowerShell using the open-source tool `bacarndiaye/wslc-compose` (developed mainly by an individual developer). Participants do not need to install Ubuntu individually or set up Docker Desktop. These are not Windows-native containers; a supported WSL (3.0.5 or later) and `wslc.exe` are required. [1][2]
   - **On a personal test PC, we confirmed that Dify 1.20.0 starts and that basic usage works.** Following the setup guide, Dify started, and initial setup in the UI, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), running a chat, and Hybrid Search all worked. For details, see the [execution report](../operations/Dify-1.20.0-wslc-compose-execution-report.md).
+  - **Dify 1.21.0 update (2026-12-19):** Reviewed the `1.20.0..1.21.0` diff under `docker/`, added `worker_external_agents` (`external-agents` profile) to the override, and updated the setup guide, README, and figures for 1.21.0. Verified `wslc-compose config` and `--dry-run up -d` against local `dify/` tag `1.21.0` (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, `1.21.0` / `0.6.17-local` images; 5 mounts also held with `external-agents` enabled), and verified actual startup on the personal test PC.
   - It is not fully equivalent to Docker Compose. The differences are absorbed by the override file and the setup guide (see "Verified scope" below).
 - **Alternative distribution approach:** Distribute internally a WSL distribution with Docker Engine and Dify already set up, and import it with `wsl --import`. This also assumes WSL is permitted. Not yet validated. [9]
 - **Next input for the decision:** Whether the same procedure works on a company PC (Cisco SSE environment). The corporate proxy's authentication method and TLS inspection are the biggest unknowns.
@@ -16,7 +17,7 @@ For internal Dify hands-on sessions, we want to reduce the effort of preparing a
 
 | Document | Contents |
 | --- | --- |
-| [Setup guide](../operations/Dify-1.20.0-wslc-compose-setup-guide.md) | Prerequisite software (WSL 3.0.5+, git, uv), installation and operation with `wslc compose`, and appendices (configuration changes, corporate network measures, helper scripts). It can also be executed by an autonomous AI agent |
+| [Setup guide](../operations/Dify-wslc-compose-setup-guide.md) | Prerequisite software (WSL 3.0.5+, git, uv), installation and operation with `wslc compose` (for Dify 1.21.0), and appendices (configuration changes, corporate network measures, helper scripts). It can also be executed by an autonomous AI agent |
 | [Override file](../operations/dify-wslc/docker-compose.override.yaml) | Adds wslc-specific adjustments and corporate-environment measures without modifying Dify's files |
 | [Verification report](../operations/Dify-1.20.0-wslc-compose-verification-report.md) | Dry-run verification of every chapter of the setup guide |
 | [Execution report](../operations/Dify-1.20.0-wslc-compose-execution-report.md) | Actual startup on the test PC and functional checks performed in the UI by a user |
@@ -75,7 +76,7 @@ Estimates based on measurements on the test PC. Details are in the setup guide's
 
 ## Next step: acceptance criteria on one company PC
 
-Setup guide: [operations/Dify-1.20.0-wslc-compose-setup-guide.md](../operations/Dify-1.20.0-wslc-compose-setup-guide.md). Details of the items to check on a company PC are in chapter 5 of the [verification report](../operations/Dify-1.20.0-wslc-compose-verification-report.md) and in Appendix G-6 of the setup guide.
+Setup guide: [operations/Dify-wslc-compose-setup-guide.md](../operations/Dify-wslc-compose-setup-guide.md). Details of the items to check on a company PC are in chapter 5 of the [verification report](../operations/Dify-1.20.0-wslc-compose-verification-report.md) and in Appendix G-6 of the setup guide.
 
 | Acceptance criterion | Test PC | Company PC |
 | --- | --- | --- |
@@ -92,4 +93,5 @@ If all of the above pass on a company PC, the WSLC version becomes a distributio
 [1] https://github.com/bacarndiaye/wslc-compose
 [2] https://pypi.org/project/wslc-compose/0.7.1
 [6] https://github.com/langgenius/dify/blob/1.20.0/docker/docker-compose.yaml
+[7] https://github.com/langgenius/dify/blob/1.21.0/docker/docker-compose.yaml
 [9] https://learn.microsoft.com/windows/wsl/use-custom-distro

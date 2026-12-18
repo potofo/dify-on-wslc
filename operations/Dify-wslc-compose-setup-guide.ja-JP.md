@@ -1,12 +1,12 @@
-![Dify 1.20.0 × wslc compose：PowerShell から wslc compose で Dify を起動する流れ](images/dify-wslc-header.ja-JP.svg)
+![Dify 1.21.0 × wslc compose：PowerShell から wslc compose で Dify を起動する流れ](images/dify-wslc-header.ja-JP.svg)
 
-# Dify 1.20.0 を wslc-compose で起動する手順（Windows ネイティブ）
+# Dify 1.21.0 を wslc-compose で起動する手順（Windows ネイティブ）
 
-対象：Windows 11 で、WSL コンテナー（`wslc`）を使って Dify 1.20.0 を起動する人
-前提バージョン：WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.20.0
-背景と調査結果：[research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md](../research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md)
+対象：Windows 11 で、WSL コンテナー（`wslc`）を使って Dify 1.21.0 を起動する人
+前提バージョン：WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.21.0
+背景と調査結果：[research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md](../research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md)（1.20.0 時点の調査）
 
-> **検証状況（2026-12-06）：** ドライランでの検証（[検証結果](Dify-1.20.0-wslc-compose-verification-report.ja-JP.md)）に加えて、検証機で実際に全サービスを起動し、API・画面・日本語解析・データの保持まで確認した（[実行結果](Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。**Dify の画面での初期設定（管理者の作成、モデルの登録、ハイブリッド検索）と、Cisco SSE 環境での動作は未確認。**
+> **検証状況（2026-12-19）：** Dify 1.20.0 にて全章のドライラン検証（[検証結果](Dify-1.20.0-wslc-compose-verification-report.ja-JP.md)）および検証機での実起動・画面での初期設定・プラグイン・日本語ナレッジ・チャット・ハイブリッド検索・データの保持まで確認済み（[実行結果](Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、`docker-compose.override.yaml` の更新（`worker_external_agents` 対応）、`wslc-compose config` / `--dry-run up -d` の検証（バインドマウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`・`1.21.0` / `0.6.17-local` イメージ）、および検証機での実起動の検証を完了している。**Cisco SSE 環境での動作は未確認。**
 
 本書は、人が読んで実行するほか、**自律型 AI エージェントが自動で実行することもできる** ように設計している（「自律型 AI エージェントによる自動実行」の章を参照）。
 
@@ -39,7 +39,7 @@
 | --- | --- | --- | --- | --- |
 | 0 | プロジェクトフォルダを環境変数に登録する | `$env:DIFY_WSLC_HOME` | 1-2 | 初回のみ |
 | 1 | uv と wslc-compose を導入し、実行ポリシーと PATH を設定する | `uv tool install`、`wslc compose version` | 2 章 | 初回のみ |
-| 2 | Dify 1.20.0 を取得する | `git clone ... dify` | 3 章 | 初回のみ |
+| 2 | Dify 1.21.0 を取得する | `git clone ... dify` | 3 章 | 初回のみ |
 | 3 | override をコピーし、`.env` を作成して、設定を確認する | `wslc compose config` | 4 章 | 初回のみ |
 | 4 | 起動して、ブラウザで開く | `wslc compose up -d` | 5・6 章 | 毎回 |
 
@@ -197,13 +197,13 @@
 
 ```text
 <プロジェクトフォルダ>\                ← $env:DIFY_WSLC_HOME（例：D:\work\dify-on-wslc）
-├─ dify\                              ← Dify 1.20.0（git clone。中身は変更しない）
+├─ dify\                              ← Dify 1.21.0（git clone。中身は変更しない）
 │  └─ docker\                         ← wslc compose を実行するフォルダ
 │     ├─ docker-compose.yaml          ← Dify 本体（変更しない）
 │     ├─ .env                         ← 4 章で作成（Dify の .gitignore の対象）
 │     └─ docker-compose.override.yaml ← 4 章でコピー（Dify の .gitignore の対象）
 ├─ operations\
-│  ├─ Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md（本書）
+│  ├─ Dify-wslc-compose-setup-guide.ja-JP.md（本書）
 │  └─ dify-wslc\
 │     ├─ docker-compose.override.yaml ← override の原本（付録 D）
 │     └─ setup.cmd / dify.cmd など     ← 便利スクリプト（付録 F）
@@ -349,8 +349,8 @@ $env:DIFY_WSLC_HOME
 
 ```powershell
 cd "$env:DIFY_WSLC_HOME"
-git clone -c core.autocrlf=false --depth 1 --branch 1.20.0 https://github.com/langgenius/dify.git dify
-git -C dify describe --tags     # 1.20.0
+git clone -c core.autocrlf=false --depth 1 --branch 1.21.0 https://github.com/langgenius/dify.git dify
+git -C dify describe --tags     # 1.21.0
 ```
 
 - `core.autocrlf=false` は、シェルスクリプトや設定ファイルの改行を LF のまま保つため（コンテナーの中で Linux が読むファイルなので）。
@@ -518,7 +518,7 @@ $body = [Text.Encoding]::UTF8.GetBytes('{"analyzer":"kuromoji","text":"東京都
 ハイブリッド検索は、意味の近さで探すベクトル検索と、キーワードで探す全文検索（ここで kuromoji が使われる）を組み合わせる方式。Dify の画面で、ナレッジごとに設定する。
 
 1. 先に、Dify の「設定」→「モデルプロバイダー」で、**埋め込み（Embedding）モデル** を使えるようにしておく。リランク（Rerank）モデルは任意。
-2. 「ナレッジ」→「ナレッジを作成」でファイルを取り込み、「チャンク設定」の画面で次のように選ぶ（画面の表記は Dify 1.20.0 の日本語表示に合わせている）。
+2. 「ナレッジ」→「ナレッジを作成」でファイルを取り込み、「チャンク設定」の画面で次のように選ぶ（画面の表記は Dify 1.20.0 で確認した日本語表示に合わせている）。
    - **インデックス方法：「高品質」**（「経済的」を選ぶと Elasticsearch を使わないキーワード索引になり、ハイブリッド検索を選べない）
    - **検索設定：「ハイブリッド検索」**。ベクトル検索と全文検索の結果の合わせ方を、「ウェイト設定」（両者の重みを指定）か「Rerank モデル」で選ぶ。
 3. 作成済みのナレッジは、ナレッジの「設定」→「検索設定」で変更できる。「検索テスト」で、日本語のクエリで結果を確かめられる。
@@ -658,6 +658,11 @@ cd docker
 3. **override で書き換えているサービスの変更点：** `nginx`、`ssrf_proxy`、`agent_ssrf_proxy` の `volumes` / `entrypoint` と、`nginx\`、`ssrf_proxy\` 配下のファイル名が変わっていないか確認する。変わっていれば、override の `cp` 対象を合わせる。
 4. 問題がなければ `wslc compose pull` → `wslc compose up -d`。設定が変わったサービスだけが作り直される。
 
+> **Dify 1.20.0 から 1.21.0 へ更新する場合の注意点：**
+> - 本リポジトリの `operations\dify-wslc\docker-compose.override.yaml` を `dify\docker\` にコピーし直すこと（1.21.0 で追加された `external-agents` プロファイル用サービス `worker_external_agents` の定義を含む）。
+> - RAG パイプラインを利用中の既存環境では、Dify 公式 `docker/README.md` の案内に従い、新規パイプライン実行を止めてキュー（`pipeline` / `priority_pipeline`）が空になってからワーカーを入れ替えること。
+> - 1.21.0 から Agent コントロールプレーン認証（`DIFY_AGENT_API_TOKEN`）が fail-closed（未設定や空文字で HTTP 503）になった。標準構成では `envs/core-services/dify-agent.defaults` と `api.defaults` の既定トークンが一致しているため、空で上書きしない限りそのまま起動する。独自トークンへ変更する場合は、`.defaults` にあるキーのため PowerShell の環境変数（または `settings.psd1`）で `DIFY_AGENT_API_TOKEN` を渡す（付録 A-1）。
+
 ## 付録 D. 構成の説明
 
 構成の全体像は、冒頭の「これから作る環境」の図を参照。ここでは、その構成にするために override で何を変えているかと、その理由を説明する。
@@ -668,7 +673,7 @@ cd docker
   - nginx と 2 つの Squid プロキシは、設定フォルダを読み取り専用で 1 回だけマウントし、起動時にファイルを元の場所へコピーする。
   - 「セッションあたり約 15 マウント」の上限への保険も兼ねる。この上限は wslc 3.0.5.0 では再現しなかった（[research/wslc-mount-limit-investigation.ja-JP.md](../research/wslc-mount-limit-investigation.ja-JP.md)）。ただし WSL のソースには上限の仕組みが残っている。
 - **wslc-compose の仕組み：** compose ファイルを読み込んで、`wslc network create` / `wslc volume create` / `wslc run` などのコマンドを、依存関係の順に実行する。デーモンや状態ファイルは持たず、状態はコンテナーのラベル（`com.wslc-compose.*`）で管理する。`wslc compose --dry-run ...` で、実行されるコマンドをいつでも確認できる。
-- **ベクトルストアの受け渡し：** wslc-compose 0.7.1 は、`envs\core-services\api-worker.defaults` の `VECTOR_STORE=${VECTOR_STORE-weaviate}` を、ルートの `.env` を参照せずに展開する。そのため、何もしないと api や worker の中では `weaviate` に戻ってしまう。override で api / api_websocket / worker / worker_beat に `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` を加えている。`environment` は compose ファイル本体の書き方なので `.env` から展開され、wslc でも env ファイルより優先される（`-e` は `--env-file` より強い。実機で確認済み）。
+- **ベクトルストアの受け渡し：** wslc-compose 0.7.1 は、`envs\core-services\api-worker.defaults` の `VECTOR_STORE=${VECTOR_STORE-weaviate}` を、ルートの `.env` を参照せずに展開する。そのため、何もしないと api や worker の中では `weaviate` に戻ってしまう。override で api / api_websocket / worker / worker_beat など（プロファイル用の `worker_external_agents` / `worker_knowledge_fs_upgrade` を含む）に `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` を加えている。`environment` は compose ファイル本体の書き方なので `.env` から展開され、wslc でも env ファイルより優先される（`-e` は `--env-file` より強い。実機で確認済み）。
 - **Elasticsearch の調整：** wslc の VM は、Elasticsearch が推奨する `vm.max_map_count=262144` より小さい 65530 で、wslc からは変更できない。そこで override で `node.store.allow_mmap=false` を設定し、この値に依存しない読み書き方式にしている（Elasticsearch の公式ドキュメントにある代替策）。メモリ上限（2 GiB）、シングルノード構成、認証（ユーザー `elastic`、パスワード `elastic`）は Dify 標準の設定のまま。
 - **日本語解析プラグイン：** `VECTOR_STORE=elasticsearch-ja` のとき、Dify の Elasticsearch 起動スクリプトが `analysis-icu` と `analysis-kuromoji` をインストールしてから Elasticsearch を起動する。プラグインはコンテナーの中に入るので、コンテナーを作り直すたびに再取得する（合計約 16 MB）。
 - 起動するサービスは、`.env.example` の既定（`weaviate,postgresql,collaboration`）のうち、`weaviate` を `elasticsearch-ja` に替えたもの。Kibana（`elasticsearch` プロファイル）は起動しない。
@@ -844,7 +849,7 @@ SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
 
 ### G-5. plugin_daemon の外部通信を ssrf_proxy 経由にする
 
-**事実関係（Dify 1.20.0 / dify-plugin-daemon 0.6.15 のソースで確認）**
+**事実関係（Dify 1.20.0 / dify-plugin-daemon 0.6.15 のソースで確認。Dify 1.21.0 では 0.6.17-local）**
 
 - api や worker は、外部への HTTP 通信を `SSRF_PROXY_HTTP_URL` / `SSRF_PROXY_HTTPS_URL`（= ssrf_proxy）経由で行う。
 - 一方 **plugin_daemon は、この設定を読まない**。plugin_daemon には `api-worker.defaults` 経由で同じ値が渡っているが、plugin_daemon のコードはこの値を一切参照しない。plugin_daemon が使うのは、標準の `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` だけである。
@@ -863,7 +868,7 @@ plugin_daemon に `HTTP_PROXY` / `HTTPS_PROXY` = `http://ssrf_proxy:3128` を設
   - `api`（Dify 本体）を除外しているのは、プラグインが Dify からファイルを取得する場合などに、Squid に拒否されないようにするため。
   - `10.250.0.0/24` と `10.250.1.0/24` は、plugin_daemon が属するネットワーク。plugin_daemon がクラスターのノード同士で行う生存確認（`http://<ノードの IP>:5002/health/check`）が、Squid に送られて拒否されないようにするため（実起動で、plugin_daemon を作り直した直後に `TCP_DENIED` を確認し、この設定で解消した）。付録 G-2 でサブネットを変えた場合は、override のこの値も合わせて変える。
 - ssrf_proxy が先に起動するよう、plugin_daemon の起動順も調整している。
-- **PyPI ミラーの自動選択を無効にしている（`PIP_MIRROR_AUTO_DETECT=false`）。** plugin_daemon（0.6.15）は既定で、起動のたびに中国の PyPI ミラー（`mirrors.aliyun.com`、`pypi.tuna.tsinghua.edu.cn`）に試しに接続する。公式の pypi.org より速ければ、プラグインの依存パッケージをそのミラーから取得する。Dify の設定ファイルにはこの項目がなく、検証機の実起動でも両ミラーへの接続が ssrf_proxy のログに記録された。依存パッケージの取得元を公式の pypi.org に固定するため、override で無効にしている。
+- **PyPI ミラーの自動選択を無効にしている（`PIP_MIRROR_AUTO_DETECT=false`）。** plugin_daemon（0.6.15 のソースで確認）は既定で、起動のたびに中国の PyPI ミラー（`mirrors.aliyun.com`、`pypi.tuna.tsinghua.edu.cn`）に試しに接続する。公式の pypi.org より速ければ、プラグインの依存パッケージをそのミラーから取得する。Dify の設定ファイルにはこの項目がなく、検証機の実起動でも両ミラーへの接続が ssrf_proxy のログに記録された。依存パッケージの取得元を公式の pypi.org に固定するため、override で無効にしている。
   - 社内の PyPI ミラーを使う場合は、`dify\docker\.env` に `PIP_MIRROR_URL=<ミラーの URL>` を書く（override が plugin_daemon に渡す）。ミラーが社内にある場合は、G-4 の許可リストにも追加する。
   - 自動選択を有効に戻す場合は、`.env` に `PIP_MIRROR_AUTO_DETECT=true` を書く。
 
@@ -975,5 +980,5 @@ Cisco SSE の環境では、コンテナーの名前解決が Windows を経由�
 
 - wslc-compose：https://github.com/bacarndiaye/wslc-compose （v0.7.1、PyPI: https://pypi.org/project/wslc-compose/0.7.1 ）
 - uv：https://docs.astral.sh/uv/
-- Dify 1.20.0 docker：https://github.com/langgenius/dify/tree/1.20.0/docker
+- Dify 1.21.0 docker：https://github.com/langgenius/dify/tree/1.21.0/docker
 - WSL の上限メッセージ（`MessageWslcTooManyVirtioFsShares`、2026-12-04 時点の master にも残存）：https://github.com/microsoft/WSL/blob/master/localization/strings/en-US/Resources.resw

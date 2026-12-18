@@ -1,10 +1,10 @@
-![Dify 1.20.0 × wslc compose](operations/images/dify-wslc-header.ja-JP.svg)
+![Dify 1.21.0 × wslc compose](operations/images/dify-wslc-header.ja-JP.svg)
 
 # dify-on-wslc
 
 [English](README.md) | **日本語**
 
-[Dify](https://github.com/langgenius/dify) 1.20.0 を、Windows 11 の **WSL コンテナー（`wslc`）** と [wslc-compose](https://github.com/bacarndiaye/wslc-compose) で起動するためのプロジェクトです。Docker Desktop や Ubuntu などのディストリビューションを導入する必要はありません。
+[Dify](https://github.com/langgenius/dify) 1.21.0 を、Windows 11 の **WSL コンテナー（`wslc`）** と [wslc-compose](https://github.com/bacarndiaye/wslc-compose) で起動するためのプロジェクトです。Docker Desktop や Ubuntu などのディストリビューションを導入する必要はありません。
 
 このリポジトリには、次のものが入っています。
 
@@ -15,7 +15,7 @@
 
 Dify のファイルには一切手を加えないので、Dify の更新は `git checkout <タグ>` で行えます。
 
-> **検証状況（2026-12-06）：** 個人の Windows 11 PC（WSL / wslc 3.0.5.0、wslc-compose 0.7.1）で確認済みです。15 個のコンテナーがすべて起動し、初期設定、プラグイン（OpenRouter）、日本語ナレッジ（Elasticsearch + kuromoji）、チャット、ハイブリッド検索が動作しました。**Cisco Secure Access / Secure Client を使う会社 PC では未検証です。** 詳しくは [実行結果](operations/Dify-1.20.0-wslc-compose-execution-report.ja-JP.md) を参照してください。
+> **検証状況（2026-12-19）：** 個人の Windows 11 PC（WSL / wslc 3.0.5.0、wslc-compose 0.7.1）において、Dify 1.20.0 で 15 個のコンテナーがすべて起動し、初期設定、プラグイン（OpenRouter）、日本語ナレッジ（Elasticsearch + kuromoji）、チャット、ハイブリッド検索が動作することを確認済みです（[実行結果](operations/Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、override の更新、`wslc-compose config` / `--dry-run up -d` の検証（マウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`）、および実起動の検証まで完了しています。**Cisco Secure Access / Secure Client を使う会社 PC では未検証です。**
 
 ## これから作る環境
 
@@ -43,11 +43,11 @@ Dify のファイルには一切手を加えないので、Dify の更新は `gi
 
 ## はじめかた
 
-手順書 **[operations/Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md](operations/Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md)** に従って進めます。おおまかな流れは次のとおりです。
+手順書 **[operations/Dify-wslc-compose-setup-guide.ja-JP.md](operations/Dify-wslc-compose-setup-guide.ja-JP.md)** に従って進めます。おおまかな流れは次のとおりです。
 
 1. このフォルダを `$env:DIFY_WSLC_HOME` として登録する
 2. uv と wslc-compose 0.7.1 を導入する。続いて、実行ポリシーを RemoteSigned にし、`wslc compose` が使えるよう PATH を設定する
-3. Dify 1.20.0 を `dify\` に取得する
+3. Dify 1.21.0 を `dify\` に取得する
 4. override を `dify\docker\` にコピーし、`.env` を作成する
 5. `dify\docker\` で `wslc compose up -d` を実行し、`http://localhost/install` を開く
 
@@ -84,9 +84,9 @@ wslc-compose down
 ```text
 dify-on-wslc/
 ├─ operations/
-│  ├─ Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md          手順書（本体）
-│  ├─ Dify-1.20.0-wslc-compose-verification-report.ja-JP.md  ドライランでの検証結果
-│  ├─ Dify-1.20.0-wslc-compose-execution-report.ja-JP.md     実際に起動したときの実行結果
+│  ├─ Dify-wslc-compose-setup-guide.ja-JP.md                 手順書（本体）
+│  ├─ Dify-1.20.0-wslc-compose-verification-report.ja-JP.md  ドライランでの検証結果（1.20.0）
+│  ├─ Dify-1.20.0-wslc-compose-execution-report.ja-JP.md     実際に起動したときの実行結果（1.20.0）
 │  ├─ dify-wslc/
 │  │  ├─ docker-compose.override.yaml                      override の原本（dify/docker/ にコピーして使う）
 │  │  ├─ setup.cmd / setup.ps1                             初期セットアップ用のスクリプト
@@ -98,7 +98,7 @@ dify-on-wslc/
 │  ├─ dify-on-wslc-status.ja-JP.md                         調査状況と判断の記録
 │  ├─ wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md   wslc-compose のサポート範囲と制限
 │  └─ wslc-mount-limit-investigation.ja-JP.md              wslc 3.0.5 のマウント上限の調査
-├─ dify/                                                   Dify 1.20.0 の clone（手順書の操作で作られる。このリポジトリには含めない）
+├─ dify/                                                   Dify 1.21.0 の clone（手順書の操作で作られる。このリポジトリには含めない）
 ├─ README.ja-JP.md
 └─ LICENSE.txt
 ```

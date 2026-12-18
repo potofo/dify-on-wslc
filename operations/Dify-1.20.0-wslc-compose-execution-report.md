@@ -3,7 +3,7 @@
 # Dify 1.20.0 wslc-compose Setup Guide: Execution Report
 
 Date of execution: 2026-12-06
-Target: [setup guide](Dify-1.20.0-wslc-compose-setup-guide.md)
+Target: [setup guide](Dify-wslc-compose-setup-guide.md) (1.20.0 revision at the time of execution)
 Executed by: an AI agent (Claude Code). Following the guide's rules for "automated execution by an autonomous AI agent", commands were run in a non-elevated PowerShell.
 Location: project folder `D:\Developments\dify-on-wslc` (`$env:DIFY_WSLC_HOME`)
 

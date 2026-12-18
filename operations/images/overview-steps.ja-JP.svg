@@ -56,7 +56,7 @@
     </g>
     <circle cx="540" cy="66" r="3.5" fill="#ea580c"/><circle cx="540" cy="88" r="3.5" fill="#ea580c"/><circle cx="552" cy="66" r="3.5" fill="#ea580c"/>
     <text x="500" y="114" class="head">Dify の取得</text>
-    <text x="500" y="134" class="body">タグ 1.20.0 を</text>
+    <text x="500" y="134" class="body">タグ 1.21.0 を</text>
     <text x="500" y="150" class="body">dify フォルダに（3 章）</text>
     <text x="500" y="170" class="code">git clone ... dify</text>
   </g>

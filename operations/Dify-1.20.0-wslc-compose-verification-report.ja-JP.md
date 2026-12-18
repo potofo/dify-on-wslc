@@ -3,7 +3,7 @@
 # Dify-1.20.0-wslc-compose起動手順 ドライラン検証結果
 
 検証日：2026-12-06
-対象：[Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md](Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md)（現行版）と、[dify-wslc/](dify-wslc/) 配下のファイル一式（override、便利スクリプト、`settings.psd1`）
+対象：[Dify-wslc-compose-setup-guide.ja-JP.md](Dify-wslc-compose-setup-guide.ja-JP.md)（検証時は 1.20.0 版）と、[dify-wslc/](dify-wslc/) 配下のファイル一式（override、便利スクリプト、`settings.psd1`）
 検証者：AI エージェント（Claude Code）。手順書のコマンドを、PowerShell でそのまま実行した。
 
 ## 結論

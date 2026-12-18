@@ -3,7 +3,7 @@
 # Dify-1.20.0-wslc-compose起動手順 実行結果
 
 実行日：2026-12-06
-対象：[Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md](Dify-1.20.0-wslc-compose-setup-guide.ja-JP.md)
+対象：[Dify-wslc-compose-setup-guide.ja-JP.md](Dify-wslc-compose-setup-guide.ja-JP.md)（実行時は 1.20.0 版）
 実行者：AI エージェント（Claude Code）。手順書の「自律型 AI エージェントによる自動実行」の決まりに従い、【通常モード】の PowerShell でコマンドを実行した。
 実行場所：プロジェクトフォルダ `D:\Developments\dify-on-wslc`（`$env:DIFY_WSLC_HOME`）
 
