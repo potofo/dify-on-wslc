@@ -8,7 +8,7 @@
 
 - **検証候補（有力）：** オープンソースのツール `bacarndiaye/wslc-compose`（個人の開発者が中心となって開発）を使い、PowerShell から Dify を起動する。Ubuntu を参加者が個別に導入したり、Docker Desktop を用意したりする必要がない。Windows ネイティブのコンテナではなく、対応 WSL（3.0.5 以上）と `wslc.exe` が必要。[1][2]
   - **個人の検証 PC で、Dify 1.20.0 の起動と基本的な利用まで確認できた。** 手順書どおりに起動し、画面からの初期設定、プラグイン（OpenRouter）、日本語ナレッジ（Elasticsearch + kuromoji）、チャットの実行、ハイブリッド検索まで動いた。詳細は [実行結果](../operations/Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)。
-  - **Dify 1.21.0 への追従（2026-12-19）：** `1.20.0..1.21.0` の `docker/` 差分を確認し、新設された `external-agents` プロファイル用サービス `worker_external_agents` への対応を override に追加、手順書・README・図版を 1.21.0 向けに更新した。ローカルの `dify/`（タグ `1.21.0`）で `wslc-compose config` および `--dry-run up -d` を検証済み（バインドマウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`・`1.21.0` / `0.6.17-local` イメージ。`external-agents` 有効時もマウント 5 件を維持）であり、個人の検証 PC での実起動の検証も完了した。
+  - **Dify 1.21.0 への追従と wslc-compose 0.7.2 での再検証（2026-12-19）：** `1.20.0..1.21.0` の `docker/` 差分を確認し、新設された `external-agents` プロファイル用サービス `worker_external_agents` への対応を override に追加、手順書・README・スクリプト・図版を Dify 1.21.0 / wslc-compose 0.7.2 向けに更新した。ローカルの `dify/`（タグ `1.21.0`）および wslc-compose 0.7.2 で `config`、`--dry-run up -d`（バインドマウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`・`1.21.0` / `0.6.17-local` イメージ。`external-agents` 併用時もマウント 5 件を維持）、`ps`、`up -d`、および個人の検証 PC での実起動・API 応答まで検証完了した。
   - Docker Compose と完全に同等ではない。差は override と手順書で吸収している（下の「確認済みの範囲」）。
 - **配布の代替案：** Docker Engine と Dify をセットアップした WSL ディストリビューションを社内配布し、`wsl --import` で取り込む。こちらも WSL の利用許可が前提。未検証。[9]
 - **次の判断材料：** 会社 PC（Cisco SSE 環境）で同じ手順が通るか。社内プロキシの認証方式と TLS 検査が、最大の不確定要素。
@@ -54,7 +54,7 @@
 
 ### wslc-compose / Dify の差を吸収した点（override と手順書で対処済み）
 
-- **`.env` が効かないキーがある：** wslc-compose 0.7.1 は、`envs/**/*.defaults` の `${KEY-既定値}` を `.env` から展開しない。`VECTOR_STORE`、SSRF の許可リスト、`PIP_MIRROR_URL` などは、override の `environment` で `.env` の値を渡している。ポートや URL は PowerShell の環境変数で渡す。
+- **`.env` が効かないキーがある：** wslc-compose 0.7.2（0.7.1 と同様）は、`envs/**/*.defaults` の `${KEY-既定値}` を `.env` から展開しない。`VECTOR_STORE`、SSRF の許可リスト、`PIP_MIRROR_URL` などは、override の `environment` で `.env` の値を渡している。ポートや URL は PowerShell の環境変数で渡す。
 - **`wslc compose` が既定の PATH では動かない：** 本物の `wslc.exe` が先に見つかるため、PowerShell のプロファイルで PATH を調整する。
 - **Elasticsearch：** VM の `vm.max_map_count` が 65530 で変更できないため、`node.store.allow_mmap=false` を設定した。
 - **Windows 再起動後の自動復帰：** wslc 3.0.5 以上で `restart: always` が効く設計（実際の再起動での確認は未実施）。
@@ -72,7 +72,7 @@
 - **TLS 検査：** Cisco SSE や社内プロキシが TLS を復号する場合、各コンテナーに社内のルート CA 証明書が必要になる（未対応）。
 - **イメージの配布：** イメージは合計約 9 GB。当日に外部レジストリから取得すると、時間がかかり（検証 PC で約 24 分）、社内回線に負荷がかかる。`wslc save` / `wslc load` などでの事前配布は未検証。Elasticsearch は、コンテナーを作るたびに日本語解析プラグインをインターネットから取得する。
 - **社内 PC のビルドとポリシー：** WSL のバージョン、`wslc` の利用可否、実行ポリシー（グループポリシーで制限されていないか）。
-- **wslc-compose の保守：** 個人の開発者が中心のオープンソースのプロジェクトで、バージョンが 1.0 未満（0.x 系）の開発段階。執筆時点（2026 年 12 月 6 日）の最新版 0.7.1 で検証し、手順書ではこのバージョンに固定している。Microsoft 純正の `wslc compose` は開発中で、提供時期は未定。[1]
+- **wslc-compose の保守：** 個人の開発者が中心のオープンソースのプロジェクトで、バージョンが 1.0 未満（0.x 系）の開発段階。2026 年 12 月 19 日時点の最新版 0.7.2 で再検証し、手順書ではこのバージョンに固定している（0.7.1 → 0.7.2 の変更は `extra_hosts: host-gateway` による Windows ホスト向けループバックリレー対応）。Microsoft 純正の `wslc compose` は開発中で、提供時期は未定。[1]
 
 ## 次のステップ：会社 PC 1 台での合格基準
 
@@ -91,7 +91,7 @@
 ## Sources
 
 [1] https://github.com/bacarndiaye/wslc-compose
-[2] https://pypi.org/project/wslc-compose/0.7.1
+[2] https://pypi.org/project/wslc-compose/0.7.2
 [6] https://github.com/langgenius/dify/blob/1.20.0/docker/docker-compose.yaml
 [7] https://github.com/langgenius/dify/blob/1.21.0/docker/docker-compose.yaml
 [9] https://learn.microsoft.com/windows/wsl/use-custom-distro

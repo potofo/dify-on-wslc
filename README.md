@@ -8,7 +8,7 @@ Run [Dify](https://github.com/langgenius/dify) 1.21.0 natively on Windows 11 wit
 
 This repository contains a step-by-step setup guide (in English and Japanese), a `docker-compose.override.yaml` that adapts Dify to wslc and to corporate networks, helper scripts, and the research and verification records behind them. Dify's own files are never modified, so you can update Dify with `git checkout <tag>`.
 
-> **Status (2026-12-19):** Verified on a personal Windows 11 PC (WSL / wslc 3.0.5.0, wslc-compose 0.7.1) with Dify 1.20.0: all 15 containers started, and initial setup, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), chat, and hybrid search worked (see the [execution report](operations/Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff has been reviewed, the override updated, `wslc-compose config` / `--dry-run up -d` verified (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`), and actual startup verified on the personal PC. **Operation on a corporate PC behind Cisco Secure Access / Secure Client has not been verified.**
+> **Status (2026-12-19):** Verified on a personal Windows 11 PC (WSL / wslc 3.0.5.0) with Dify 1.20.0 and wslc-compose 0.7.1: all 15 containers started, and initial setup, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), chat, and hybrid search worked (see the [execution report](operations/Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff has been reviewed, the override updated, `wslc-compose config` / `--dry-run up -d` verified on wslc-compose 0.7.2 (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`), and actual startup verified on the personal PC. **Operation on a corporate PC behind Cisco Secure Access / Secure Client has not been verified.**
 
 ## What you get
 
@@ -30,7 +30,7 @@ This repository contains a step-by-step setup guide (in English and Japanese), a
 | Windows 11 | — | |
 | WSL (includes `wslc.exe`) | **3.0.5 or later** | `wsl --update` |
 | git | 2.x | |
-| uv | 0.11 or later | `winget install --id astral-sh.uv -e`; installs wslc-compose 0.7.1 and a private Python automatically |
+| uv | 0.11 or later | `winget install --id astral-sh.uv -e`; installs wslc-compose 0.7.2 and a private Python automatically |
 
 Plan for 20 GB of free disk (images are about 9 GB), 8 GiB of RAM, and free ports 80 / 443 / 5003 / 9200. A first-time setup takes about **1.5 hours**, including about 25 minutes of image downloads.
 
@@ -39,7 +39,7 @@ Plan for 20 GB of free disk (images are about 9 GB), 8 GiB of RAM, and free port
 Follow **[the setup procedure](operations/Dify-wslc-compose-setup-guide.md)** (in `operations/`; a Japanese version is also available). In outline:
 
 1. Register this folder as `$env:DIFY_WSLC_HOME`.
-2. Install uv and wslc-compose 0.7.1, set the execution policy to RemoteSigned, and put the wslc-compose wrapper first on `PATH` so that `wslc compose` works.
+2. Install uv and wslc-compose 0.7.2, set the execution policy to RemoteSigned, and put the wslc-compose wrapper first on `PATH` so that `wslc compose` works.
 3. Clone Dify 1.21.0 into `dify\`.
 4. Copy the override into `dify\docker\` and create `.env`.
 5. Run `wslc compose up -d` in `dify\docker\` and open `http://localhost/install`.
@@ -93,8 +93,8 @@ dify-on-wslc/
 
 ## Known limitations
 
-- **wslc-compose is an open-source project led by an individual developer, and it is still pre-1.0 (0.x).** Behavior may change between 0.x releases. As of this writing (December 6, 2026), the latest version is 0.7.1, and this project was verified with that version. Newer versions may behave differently, so the procedure pins it with `wslc-compose==0.7.1`. It is not Microsoft's official Compose support, which is still in development.
-- wslc-compose 0.7.1 does not expand `${...}` in Dify's `envs/**/*.defaults` from the root `.env`, so some `.env` values are ignored. The override and the procedure work around this (see Appendix A of the procedure).
+- **wslc-compose is an open-source project led by an individual developer, and it is still pre-1.0 (0.x).** Behavior may change between 0.x releases. As of December 19, 2026, the latest version is 0.7.2, and this project was verified with that version. Newer versions may behave differently, so the procedure pins it with `wslc-compose==0.7.2`. It is not Microsoft's official Compose support, which is still in development.
+- wslc-compose 0.7.2 does not expand `${...}` in Dify's `envs/**/*.defaults` from the root `.env`, so some `.env` values are ignored. The override and the procedure work around this (see Appendix A of the procedure).
 - The upstream-proxy feature supports only Basic authentication; NTLM / Kerberos proxies are not supported. TLS-inspecting proxies require a corporate root CA in the containers, which is not covered yet.
 - Hybrid search is selected per knowledge base (or per knowledge-retrieval node) in the Dify UI; it is not enabled by default.
 
@@ -110,7 +110,7 @@ Microsoft's `wslc` CLI manages single containers much like `docker run`, but it 
 - **Is transparent.** `--dry-run` prints every `wslc` command it would run, which makes it easy to learn what Compose does under the hood.
 - **Feels like `docker compose`.** It installs a `wslc` wrapper, so `wslc compose up -d`, `ps`, `logs`, `exec`, `down` and other commands work as expected.
 
-This project uses wslc-compose 0.7.1. Its limitations, and how this repository works around them, are described in [the wslc-compose research note](research/wslc-compose-support-and-dify-1.20.0-feasibility.md).
+This project uses wslc-compose 0.7.2. Its limitations, and how this repository works around them, are described in [the wslc-compose research note](research/wslc-compose-support-and-dify-1.20.0-feasibility.md) (researched on 0.7.1; the same limitations and workarounds apply to 0.7.2).
 
 ## Acknowledgements
 

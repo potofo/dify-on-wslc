@@ -3,10 +3,10 @@
 # Running Dify 1.21.0 with wslc-compose (native Windows)
 
 Audience: people who want to run Dify 1.21.0 on Windows 11 with WSL containers (`wslc`)
-Versions: WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.21.0
+Versions: WSL 3.0.5.0 / wslc-compose 0.7.2 / Dify 1.21.0
 Background research: [wslc-compose support and Dify 1.20.0 feasibility](../research/wslc-compose-support-and-dify-1.20.0-feasibility.md) (researched on 1.20.0)
 
-> **Verification status (2026-12-19):** On Dify 1.20.0, every chapter passed dry-run verification ([verification report](Dify-1.20.0-wslc-compose-verification-report.md)), and all services were started on a test PC where the API, the web UI, initial setup, a plugin, a Japanese knowledge base, chat, hybrid search, and data persistence were confirmed ([execution report](Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff was reviewed, `docker-compose.override.yaml` was updated (`worker_external_agents`), `wslc-compose config` / `--dry-run up -d` were verified (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, and `1.21.0` / `0.6.17-local` images), and actual startup on the test PC was verified. **Operation behind Cisco Secure Access (Cisco SSE) on a corporate PC has not been verified.**
+> **Verification status (2026-12-19):** On Dify 1.20.0 (wslc-compose 0.7.1), every chapter passed dry-run verification ([verification report](Dify-1.20.0-wslc-compose-verification-report.md)), and all services were started on a test PC where the API, the web UI, initial setup, a plugin, a Japanese knowledge base, chat, hybrid search, and data persistence were confirmed ([execution report](Dify-1.20.0-wslc-compose-execution-report.md)). For Dify 1.21.0, the `docker/` diff was reviewed, `docker-compose.override.yaml` was updated (`worker_external_agents`), `wslc-compose config` / `--dry-run up -d` were verified on wslc-compose 0.7.2 (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, and `1.21.0` / `0.6.17-local` images), and actual startup on the test PC was verified. **Operation behind Cisco Secure Access (Cisco SSE) on a corporate PC has not been verified.**
 
 This guide is written so that it can be followed by a person, and also **run automatically by an autonomous AI coding agent** (see "Automated execution by an autonomous AI agent").
 
@@ -88,7 +88,7 @@ This guide is designed not only for people but also so that **an autonomous AI c
 | --- | --- |
 | No fixed paths | Only the first `cd` in 1-2 has to be edited. All later commands use `"$env:DIFY_WSLC_HOME\..."`, so they can be run as they are |
 | No interaction | Creating `.env` (including generating a token), copying the override, and checking the configuration are written as PowerShell commands that ask for no input |
-| Results can be checked mechanically | Each check states the expected output (for example, `Test-Path` returns `True`, `wslc compose version` shows `wslc-compose 0.7.1`, the mount `Count` is 5, the output contains `-e VECTOR_STORE=elasticsearch-ja`, `"Subnet": "10.250.0.0/24"`) |
+| Results can be checked mechanically | Each check states the expected output (for example, `Test-Path` returns `True`, `wslc compose version` shows `wslc-compose 0.7.2`, the mount `Count` is 5, the output contains `-e VECTOR_STORE=elasticsearch-ja`, `"Subnet": "10.250.0.0/24"`) |
 | Effects can be checked beforehand | `wslc compose --dry-run ...` shows the wslc commands that would run, without changing anything. Note that even when containers are already running, it shows a plan that creates every container (in reality, only changed containers are recreated). Use it for the first check and to inspect the generated commands |
 | Safe to rerun | `wslc compose up -d` leaves unchanged containers alone. `setup.cmd` keeps an existing `.env` (it only appends missing setting lines). `wslc compose config` changes nothing |
 | Success is shown by the exit code | wslc-compose and `setup.cmd` / `dify.cmd` return exit code 1 on failure (`$LASTEXITCODE`) |
@@ -144,7 +144,7 @@ An AI agent must not do the following on its own judgment. Ask a person, or have
 
 | Software | Version | Notes |
 | --- | --- | --- |
-| wslc-compose | **Pinned to 0.7.1** | A tool that translates Compose files into wslc commands and runs them (an open-source project led by an individual developer, MIT License; the latest version as of this writing, December 6, 2026). Provides the `wslc compose` / `wslc-compose` commands |
+| wslc-compose | **Pinned to 0.7.2** | A tool that translates Compose files into wslc commands and runs them (an open-source project led by an individual developer, MIT License; the latest version as of December 19, 2026). Provides the `wslc compose` / `wslc-compose` commands |
 | Python | Chosen automatically by uv (3.14.4 during verification) | uv downloads its own copy even if the PC has no Python. Existing Python installations are not affected |
 | PyYAML | 6.0.x | A library used by wslc-compose |
 
@@ -275,7 +275,7 @@ winget install --id astral-sh.uv -e
 **Close PowerShell and reopen it non-elevated** (so that uv is on PATH).
 
 ```powershell
-uv tool install "wslc-compose==0.7.1"
+uv tool install "wslc-compose==0.7.2"
 uv tool update-shell
 ```
 
@@ -283,7 +283,7 @@ uv tool update-shell
 - Two commands, `wslc-compose` and `wslc`, are installed in `%USERPROFILE%\.local\bin`. This `wslc` is a wrapper: it passes `wslc compose ...` to wslc-compose and passes every other subcommand unchanged to the real `C:\Program Files\WSL\wslc.exe`.
 - On PCs where winget is not available, use uv's official installer (`irm https://astral.sh/uv/install.ps1 | iex`).
 - **If uv is already installed:** `winget install` is not needed (`uv --version` should be 0.11 or later).
-- **If you see `error: Executables already exist: wslc-compose.exe, wslc.exe`:** wslc-compose is already installed by pipx or another tool. If `wslc-compose --version` shows `wslc-compose 0.7.1`, you can use it as it is (the rest of 2-1 is not needed). If it is a different version, uninstall it with the original tool (for pipx, `pipx uninstall wslc-compose`) or overwrite it with `uv tool install --force "wslc-compose==0.7.1"`. Overwriting leaves the original tool's records (pipx, etc.) out of sync with the actual files, so uninstalling is recommended.
+- **If you see `error: Executables already exist: wslc-compose.exe, wslc.exe`:** wslc-compose is already installed by pipx or another tool. If `wslc-compose --version` shows `wslc-compose 0.7.2`, you can use it as it is (the rest of 2-1 is not needed). If it is a different version, uninstall it with the original tool (for pipx, `pipx uninstall wslc-compose`) or overwrite it with `uv tool install --force "wslc-compose==0.7.2"`. Overwriting leaves the original tool's records (pipx, etc.) out of sync with the actual files, so uninstalling is recommended.
 
 ### 2-2. Set the PowerShell execution policy to RemoteSigned
 
@@ -335,7 +335,7 @@ Add-Content $PROFILE '$env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"'
 ```powershell
 wslc compose version
 # wslc 3.0.5.0
-# wslc-compose 0.7.1
+# wslc-compose 0.7.2
 $env:DIFY_WSLC_HOME
 # shows the project folder path registered in 1-2. If it shows nothing, see the notes in 1-2
 ```
@@ -414,7 +414,7 @@ You should see these eight lines: `COMPOSE_PROFILES=elasticsearch-ja,postgresql,
 - `VECTOR_STORE`: the vector store Dify uses to store and search knowledge. With `elasticsearch-ja`, Dify creates indexes with a Japanese analyzer (kuromoji splits text into words, normalizes inflected forms, and removes particles and similar words). Both full-text search and hybrid search are available.
 - `COMPOSE_PROJECT_NAME`: the project name. Container names become like `dify-api-1` and volume names like `dify_dify_db_postgres`. Without it, the folder name `docker` is used, which easily collides with other projects.
 - `UPLOAD_FILE_SIZE_LIMIT`: the maximum size, in MB, of one document file uploaded to a knowledge base or a chat. Dify's default is 15, which rejects larger PDFs and similar files.
-- `NGINX_CLIENT_MAX_BODY_SIZE`: the maximum request size accepted by nginx at the entrance (Dify's default is 100M). Keep it a little larger than `UPLOAD_FILE_SIZE_LIMIT` (for the multipart overhead). With wslc-compose 0.7.1 this value has no effect when written only in `.env`, so the override passes it to nginx (Appendix A-4).
+- `NGINX_CLIENT_MAX_BODY_SIZE`: the maximum request size accepted by nginx at the entrance (Dify's default is 100M). Keep it a little larger than `UPLOAD_FILE_SIZE_LIMIT` (for the multipart overhead). With wslc-compose 0.7.2 this value has no effect when written only in `.env`, so the override passes it to nginx (Appendix A-4).
 - `UPLOAD_FILE_BATCH_LIMIT`: the number of files that can be uploaded to a knowledge base at once. Dify's default is 5, which is too few when importing a set of training materials.
 - `LOG_TZ`: the time zone of the timestamps in the api and worker logs. Dify's default is UTC. Japan time makes it easier to match log lines with the time of an operation.
 
@@ -568,11 +568,11 @@ The appendices also use a **non-elevated** PowerShell **unless stated otherwise*
 
 ## Appendix A. Changing settings (ports, etc.)
 
-### A-1. A limitation of wslc-compose 0.7.1
+### A-1. A limitation of wslc-compose 0.7.2
 
-Dify keeps default values in `dify\docker\envs\**\*.defaults` in the form `KEY=${KEY-default}`. Docker Compose expands this `${KEY}` with the value from the root `.env`. wslc-compose 0.7.1, however, does not read the root `.env` and expands it **only from PowerShell environment variables**. As a result, keys that appear in `.defaults` are overwritten by the default value even if you set them in `.env`.
+Dify keeps default values in `dify\docker\envs\**\*.defaults` in the form `KEY=${KEY-default}`. Docker Compose expands this `${KEY}` with the value from the root `.env`. wslc-compose 0.7.2, however, does not read the root `.env` and expands it **only from PowerShell environment variables**. As a result, keys that appear in `.defaults` are overwritten by the default value even if you set them in `.env`.
 
-![Why .env is ignored: Docker Compose expands ${VECTOR_STORE} in .defaults with the .env value, but wslc-compose 0.7.1 does not, so the default is used. This guide works around it with the override's environment or with PowerShell environment variables](images/env-precedence.svg)
+![Why .env is ignored: Docker Compose expands ${VECTOR_STORE} in .defaults with the .env value, but wslc-compose 0.7.2 does not, so the default is used. This guide works around it with the override's environment or with PowerShell environment variables](images/env-precedence.svg)
 
 You can check whether a key appears in `.defaults` with this command (run in `dify\docker`):
 
@@ -595,7 +595,7 @@ $env:ENDPOINT_URL_TEMPLATE  = 'http://localhost:8080/e/{hook_id'   # no trailing
 wslc compose up -d --force-recreate
 ```
 
-- **Why there is no trailing `}` in `ENDPOINT_URL_TEMPLATE`:** in `${ENDPOINT_URL_TEMPLATE-http://localhost/e/{hook_id}}` in `.defaults`, wslc-compose 0.7.1 mistakes the `}` of `{hook_id}` for the end of `${...}`, and the remaining `}` is appended to the value.
+- **Why there is no trailing `}` in `ENDPOINT_URL_TEMPLATE`:** in `${ENDPOINT_URL_TEMPLATE-http://localhost/e/{hook_id}}` in `.defaults`, wslc-compose 0.7.2 mistakes the `}` of `{hook_id}` for the end of `${...}`, and the remaining `}` is appended to the value.
 - Change port 443 with `EXPOSE_NGINX_SSL_PORT` and port 5003 with `EXPOSE_PLUGIN_DEBUGGING_PORT`.
 - Open `http://localhost:8080/` in the browser.
 
@@ -612,7 +612,7 @@ The upload size limit is set in two places. Whichever is smaller wins.
 | Where | Setting | Dify default | This guide | Works when written in `.env`? |
 | --- | --- | --- | --- | --- |
 | Dify (api) | `UPLOAD_FILE_SIZE_LIMIT` (MB) | 15 | 500 | Yes (no value in `.defaults`, and api receives `.env` as an env file) |
-| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | Not with wslc-compose 0.7.1 alone. The override passes it to nginx |
+| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | Not with wslc-compose 0.7.2 alone. The override passes it to nginx |
 
 - **To change the values:** edit the two lines in `.env` and run `wslc compose up -d --force-recreate`. Keep the nginx value a little larger than `UPLOAD_FILE_SIZE_LIMIT`.
 - **To add them to an existing environment (a `.env` created with an earlier version of this guide):** append the four lines `UPLOAD_FILE_SIZE_LIMIT=500`, `NGINX_CLIENT_MAX_BODY_SIZE=550M`, `UPLOAD_FILE_BATCH_LIMIT=20`, and `LOG_TZ=Asia/Tokyo` to the end of `.env` (the settings added to 4-2 later). Also copy the latest override again (4-1). Then run `wslc compose up -d --force-recreate` (the helper script `setup.cmd` appends missing lines automatically).
@@ -673,11 +673,11 @@ For the overall layout, see the figure in "The environment you will build" at th
   - nginx and the two Squid proxies mount their configuration folder once, read-only, and copy the files into place at startup.
   - This also guards against the "about 15 mounts per session" limit. The limit did not occur on wslc 3.0.5.0 ([mount-limit investigation](../research/wslc-mount-limit-investigation.md)), but the mechanism still exists in the WSL source code.
 - **How wslc-compose works:** it reads the Compose files and runs commands such as `wslc network create` / `wslc volume create` / `wslc run` in dependency order. It has no daemon and no state file; state is kept in container labels (`com.wslc-compose.*`). You can always see the commands that would run with `wslc compose --dry-run ...`.
-- **Passing the vector store:** wslc-compose 0.7.1 expands `VECTOR_STORE=${VECTOR_STORE-weaviate}` in `envs\core-services\api-worker.defaults` without reading the root `.env`, so without a workaround, api and worker fall back to `weaviate`. The override adds `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` to api / api_websocket / worker / worker_beat (and the profile-gated `worker_external_agents` / `worker_knowledge_fs_upgrade`). `environment` belongs to the Compose file itself, so it is expanded from `.env`, and in wslc it takes precedence over env files (`-e` overrides `--env-file`; confirmed on a real machine).
+- **Passing the vector store:** wslc-compose 0.7.2 expands `VECTOR_STORE=${VECTOR_STORE-weaviate}` in `envs\core-services\api-worker.defaults` without reading the root `.env`, so without a workaround, api and worker fall back to `weaviate`. The override adds `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` to api / api_websocket / worker / worker_beat (and the profile-gated `worker_external_agents` / `worker_knowledge_fs_upgrade`). `environment` belongs to the Compose file itself, so it is expanded from `.env`, and in wslc it takes precedence over env files (`-e` overrides `--env-file`; confirmed on a real machine).
 - **Elasticsearch adjustment:** the wslc VM has `vm.max_map_count` of 65530, lower than the 262144 Elasticsearch recommends, and wslc cannot change it. The override therefore sets `node.store.allow_mmap=false`, a storage mode that does not depend on this value (the alternative documented by Elasticsearch). The memory limit (2 GiB), single-node configuration, and authentication (user `elastic`, password `elastic`) remain Dify's defaults.
 - **Japanese analysis plugins:** when `VECTOR_STORE=elasticsearch-ja`, Dify's Elasticsearch entrypoint script installs `analysis-icu` and `analysis-kuromoji` before starting Elasticsearch. The plugins live inside the container, so they are downloaded again every time the container is recreated (about 16 MB in total).
 - The services started are those of the `.env.example` default (`weaviate,postgresql,collaboration`) with `weaviate` replaced by `elasticsearch-ja`. Kibana (the `elasticsearch` profile) is not started.
-- **Upload size limit:** `.env` raises Dify's limit (`UPLOAD_FILE_SIZE_LIMIT=500`), and the override passes nginx's limit (`NGINX_CLIENT_MAX_BODY_SIZE`, default 550M). The nginx value comes from a `${...}` in `envs\infrastructure\nginx.defaults`, which wslc-compose 0.7.1 does not expand from `.env` (Appendix A-4).
+- **Upload size limit:** `.env` raises Dify's limit (`UPLOAD_FILE_SIZE_LIMIT=500`), and the override passes nginx's limit (`NGINX_CLIENT_MAX_BODY_SIZE`, default 550M). The nginx value comes from a `${...}` in `envs\infrastructure\nginx.defaults`, which wslc-compose 0.7.2 does not expand from `.env` (Appendix A-4).
 - **Network address ranges and the SSRF proxy:** see Appendix G.
 
 ## Appendix E. Troubleshooting
@@ -685,7 +685,7 @@ For the overall layout, see the figure in "The environment you will build" at th
 | Symptom | Cause and fix |
 | --- | --- |
 | `wslc compose` fails with "unrecognized command: 'compose'" | The real `wslc.exe` is found first. Apply the profile setting in 2-3 in a non-elevated PowerShell and reopen it non-elevated. If the profile is not loaded, check the execution policy (2-2). The settings in 2-2 and 2-3 may not apply in an elevated PowerShell. Alternatively, write `wslc-compose` |
-| `uv tool install` reports `Executables already exist: wslc-compose.exe, wslc.exe` | wslc-compose is already installed by pipx or another tool. If it is version 0.7.1, use it as it is (2-1) |
+| `uv tool install` reports `Executables already exist: wslc-compose.exe, wslc.exe` | wslc-compose is already installed by pipx or another tool. If it is version 0.7.2, use it as it is (2-1) |
 | Right after startup, `http://localhost/` times out or the API returns `502 Bad Gateway` | web or api is still starting. Wait until `dify-api-1` shows `(healthy)` in `wslc compose ps`, then open it again (chapter 6) |
 | `wslc-compose` is not found | PowerShell was not reopened after 2-1, or `%USERPROFILE%\.local\bin` is not on PATH. Run `uv tool update-shell` in a non-elevated PowerShell and reopen it non-elevated |
 | When starting PowerShell or running a `.ps1`, you see "running scripts is disabled" or "is not digitally signed" | The former means the execution policy is `Restricted`; set RemoteSigned in 2-2. The latter means the file has a downloaded-from-the-Internet mark; check its contents and unblock it with `Unblock-File` |
@@ -845,7 +845,7 @@ SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
 - Allow only the destinations you need.
 - Apply with `wslc compose up -d` (ssrf_proxy and agent_ssrf_proxy are recreated).
 
-> With Docker Compose, writing these two values in `dify\docker\.env` is enough. wslc-compose 0.7.1 does not apply them (the limitation in Appendix A-1), so the override passes the `.env` values explicitly to ssrf_proxy and agent_ssrf_proxy.
+> With Docker Compose, writing these two values in `dify\docker\.env` is enough. wslc-compose 0.7.2 does not apply them (the limitation in Appendix A-1), so the override passes the `.env` values explicitly to ssrf_proxy and agent_ssrf_proxy.
 
 ### G-5. Routing plugin_daemon's outbound traffic through ssrf_proxy
 
@@ -978,7 +978,7 @@ In Cisco SSE environments, name resolution inside the containers may reach the i
 
 ## References
 
-- wslc-compose: https://github.com/bacarndiaye/wslc-compose (v0.7.1, PyPI: https://pypi.org/project/wslc-compose/0.7.1 )
+- wslc-compose: https://github.com/bacarndiaye/wslc-compose (v0.7.2, PyPI: https://pypi.org/project/wslc-compose/0.7.2 )
 - uv: https://docs.astral.sh/uv/
 - Dify 1.21.0 docker: https://github.com/langgenius/dify/tree/1.21.0/docker
 - WSL mount-limit message (`MessageWslcTooManyVirtioFsShares`, still present in master as of 2026-12-04): https://github.com/microsoft/WSL/blob/master/localization/strings/en-US/Resources.resw

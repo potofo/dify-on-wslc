@@ -15,7 +15,7 @@
 
 Dify のファイルには一切手を加えないので、Dify の更新は `git checkout <タグ>` で行えます。
 
-> **検証状況（2026-12-19）：** 個人の Windows 11 PC（WSL / wslc 3.0.5.0、wslc-compose 0.7.1）において、Dify 1.20.0 で 15 個のコンテナーがすべて起動し、初期設定、プラグイン（OpenRouter）、日本語ナレッジ（Elasticsearch + kuromoji）、チャット、ハイブリッド検索が動作することを確認済みです（[実行結果](operations/Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、override の更新、`wslc-compose config` / `--dry-run up -d` の検証（マウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`）、および実起動の検証まで完了しています。**Cisco Secure Access / Secure Client を使う会社 PC では未検証です。**
+> **検証状況（2026-12-19）：** 個人の Windows 11 PC（WSL / wslc 3.0.5.0）において、Dify 1.20.0（wslc-compose 0.7.1）で 15 個のコンテナーがすべて起動し、初期設定、プラグイン（OpenRouter）、日本語ナレッジ（Elasticsearch + kuromoji）、チャット、ハイブリッド検索が動作することを確認済みです（[実行結果](operations/Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、override の更新、wslc-compose 0.7.2 での `config` / `--dry-run up -d` の検証（マウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`）、および実起動の検証まで完了しています。**Cisco Secure Access / Secure Client を使う会社 PC では未検証です。**
 
 ## これから作る環境
 
@@ -37,7 +37,7 @@ Dify のファイルには一切手を加えないので、Dify の更新は `gi
 | Windows 11 | — | |
 | WSL（`wslc.exe` を含む） | **3.0.5 以上** | `wsl --update` |
 | git | 2.x | |
-| uv | 0.11 以上 | `winget install --id astral-sh.uv -e`。wslc-compose 0.7.1 と、その実行に必要な Python を自動で導入する |
+| uv | 0.11 以上 | `winget install --id astral-sh.uv -e`。wslc-compose 0.7.2 と、その実行に必要な Python を自動で導入する |
 
 空きディスク 20 GB 以上（イメージが約 9 GB）、メモリ 8 GiB 以上を目安にしてください。ポート 80 / 443 / 5003 / 9200 も空けておく必要があります。初めて導入する場合の所要時間は **約 1 時間 30 分** です（うち約 25 分はイメージの取得待ち）。
 
@@ -46,7 +46,7 @@ Dify のファイルには一切手を加えないので、Dify の更新は `gi
 手順書 **[operations/Dify-wslc-compose-setup-guide.ja-JP.md](operations/Dify-wslc-compose-setup-guide.ja-JP.md)** に従って進めます。おおまかな流れは次のとおりです。
 
 1. このフォルダを `$env:DIFY_WSLC_HOME` として登録する
-2. uv と wslc-compose 0.7.1 を導入する。続いて、実行ポリシーを RemoteSigned にし、`wslc compose` が使えるよう PATH を設定する
+2. uv と wslc-compose 0.7.2 を導入する。続いて、実行ポリシーを RemoteSigned にし、`wslc compose` が使えるよう PATH を設定する
 3. Dify 1.21.0 を `dify\` に取得する
 4. override を `dify\docker\` にコピーし、`.env` を作成する
 5. `dify\docker\` で `wslc compose up -d` を実行し、`http://localhost/install` を開く
@@ -105,8 +105,8 @@ dify-on-wslc/
 
 ## 既知の制約
 
-- **wslc-compose は、個人の開発者が中心となって開発しているオープンソースのプロジェクトで、バージョンが 1.0 未満（0.x 系）の開発段階です。** 0.x 系では、バージョンアップで仕様が変わることがあります。執筆時点（2026 年 12 月 6 日）の最新版は 0.7.1 で、本プロジェクトはこのバージョンで検証しています。新しいバージョンでは挙動が変わる可能性があるため、手順書では `wslc-compose==0.7.1` に固定して導入します。Microsoft 純正の Compose 対応ではありません。純正の対応は開発中です。
-- **`.env` が効かない値があります。** wslc-compose 0.7.1 は、Dify の `envs/**/*.defaults` に書かれた `${...}` を、ルートの `.env` の値で展開しません。そのため、`.env` に書いても効かない値があります。override と手順書で対処しています（手順書の付録 A）。
+- **wslc-compose は、個人の開発者が中心となって開発しているオープンソースのプロジェクトで、バージョンが 1.0 未満（0.x 系）の開発段階です。** 0.x 系では、バージョンアップで仕様が変わることがあります。2026 年 12 月 19 日時点の最新版は 0.7.2 で、本プロジェクトはこのバージョンで検証しています。新しいバージョンでは挙動が変わる可能性があるため、手順書では `wslc-compose==0.7.2` に固定して導入します。Microsoft 純正の Compose 対応ではありません。純正の対応は開発中です。
+- **`.env` が効かない値があります。** wslc-compose 0.7.2 は、Dify の `envs/**/*.defaults` に書かれた `${...}` を、ルートの `.env` の値で展開しません。そのため、`.env` に書いても効かない値があります。override と手順書で対処しています（手順書の付録 A）。
 - **多段プロキシは Basic 認証だけに対応しています。** NTLM / Kerberos が必要なプロキシには使えません。また、TLS を復号して検査するプロキシの環境では、コンテナーに社内のルート CA 証明書が必要になりますが、まだ対応していません。
 - **ハイブリッド検索は、既定では有効になりません。** Dify の画面で、ナレッジごと（または知識検索ノードごと）に選びます。
 
@@ -122,7 +122,7 @@ Microsoft の `wslc` は、`docker run` のようにコンテナーを 1 つず�
 - **中身が見える：** `--dry-run` を付けると、実行する `wslc` コマンドをすべて表示します。Compose が裏で何をしているかを学ぶのにも役立ちます。
 - **`docker compose` と同じ感覚で使える：** `wslc` のラッパーを導入するので、`wslc compose up -d`、`ps`、`logs`、`exec`、`down` などのコマンドが使えます。
 
-本プロジェクトでは、wslc-compose 0.7.1 を使っています。サポートされている範囲と制約、本プロジェクトでの対処方法は、[research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md](research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md) にまとめています。
+本プロジェクトでは、wslc-compose 0.7.2 を使っています。サポートされている範囲と制約、本プロジェクトでの対処方法は、[research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md](research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md) にまとめています（0.7.1 時点の調査。0.7.2 でも制約と対処は同じです）。
 
 ## 謝辞
 

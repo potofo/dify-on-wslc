@@ -1,4 +1,4 @@
-# docker-compose.override.yaml for running Dify 1.21.0 with wslc-compose 0.7.1
+# docker-compose.override.yaml for running Dify 1.21.0 with wslc-compose 0.7.2
 #
 # Copy this file to dify/docker/ next to Dify's docker-compose.yaml.
 # wslc-compose (and Docker Compose) load it automatically on top of the Dify file.
@@ -19,7 +19,7 @@
 #   The containers end up with the same files at the same paths as in the stock setup.
 #
 # Vector store (VECTOR_STORE in .env, e.g. elasticsearch-ja for Japanese/kuromoji)
-#   wslc-compose 0.7.1 expands envs/core-services/api-worker.defaults without reading
+#   wslc-compose 0.7.2 expands envs/core-services/api-worker.defaults without reading
 #   the root .env, so its line VECTOR_STORE=${VECTOR_STORE-weaviate} would reset the
 #   backend to weaviate inside api/worker. An explicit `environment:` entry is
 #   interpolated from .env and wins over env_file (wslc applies -e after --env-file),
@@ -29,7 +29,7 @@
 # Upload size (see the comment on nginx, in Japanese)
 #   Dify's own limit is UPLOAD_FILE_SIZE_LIMIT (MB, default 15), read by api directly from .env.
 #   nginx also caps request bodies (NGINX_CLIENT_MAX_BODY_SIZE, default 100M) via nginx.defaults,
-#   which wslc-compose 0.7.1 does not expand from .env, so the value is passed explicitly below
+#   which wslc-compose 0.7.2 does not expand from .env, so the value is passed explicitly below
 #   (default here: 550M, matching UPLOAD_FILE_SIZE_LIMIT=500 in the setup guide).
 #
 # plugin_daemon egress (see the comment on plugin_daemon, in Japanese)
@@ -135,7 +135,7 @@ services:
       #   この項目がない）。検証機の実起動でも、ssrf_proxy のログに両ミラーへの接続が記録された。
       #   社内での利用では、依存パッケージの取得元を固定するため、自動選択を無効にして公式の pypi.org を使う。
       #   社内の PyPI ミラーを使う場合は、.env に PIP_MIRROR_URL=<ミラーの URL> を書く。
-      #   （wslc-compose 0.7.1 は plugin-daemon.defaults の PIP_MIRROR_URL=${PIP_MIRROR_URL:-} を .env から
+      #   （wslc-compose 0.7.2 は plugin-daemon.defaults の PIP_MIRROR_URL=${PIP_MIRROR_URL:-} を .env から
       #   展開しないため、下で .env の値を明示的に渡している。VECTOR_STORE と同じ理由）
       #   ミラーが社内（プライベートアドレス）にある場合は、SSRF_PROXY_ALLOW_PRIVATE_* への追加も必要。
       #   元に戻す（自動選択を有効にする）場合は、.env に PIP_MIRROR_AUTO_DETECT=true を書く。
@@ -181,7 +181,7 @@ services:
     #     - Dify（api）：.env の UPLOAD_FILE_SIZE_LIMIT（MB。Dify の既定は 15）。
     #       api には .env がそのまま env ファイルとして渡るので、.env に書けば効く。
     #     - nginx：client_max_body_size（Dify の既定は 100M）。値は envs/infrastructure/nginx.defaults の
-    #       NGINX_CLIENT_MAX_BODY_SIZE=${NGINX_CLIENT_MAX_BODY_SIZE:-100M} で決まるが、wslc-compose 0.7.1 は
+    #       NGINX_CLIENT_MAX_BODY_SIZE=${NGINX_CLIENT_MAX_BODY_SIZE:-100M} で決まるが、wslc-compose 0.7.2 は
     #       この ${...} を .env から展開せず、nginx には .env も渡らない。そのため .env に書いても効かない。
     #   そこで、ここで .env の値を明示的に渡す（VECTOR_STORE と同じ理由）。.env に書き忘れても 550M になる。
     #   手順書では UPLOAD_FILE_SIZE_LIMIT=500 とし、nginx は送信データの区切りなどの分だけ余裕を持たせて 550M にしている。
@@ -211,7 +211,7 @@ services:
       #     SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
       #   ※ ネットワークの経路の問題（下の networks:）とは別の、セキュリティ上の制御。
       #     許可する宛先は必要なものだけに絞ること。
-      #   ※ wslc-compose 0.7.1 は envs/infrastructure/ssrf-proxy.defaults の ${...} を .env から
+      #   ※ wslc-compose 0.7.2 は envs/infrastructure/ssrf-proxy.defaults の ${...} を .env から
       #     展開しない。そのため、ここで .env の値を明示的に渡している（VECTOR_STORE と同じ理由）。
       SSRF_PROXY_ALLOW_PRIVATE_IPS: ${SSRF_PROXY_ALLOW_PRIVATE_IPS:-}
       SSRF_PROXY_ALLOW_PRIVATE_DOMAINS: ${SSRF_PROXY_ALLOW_PRIVATE_DOMAINS:-}
@@ -336,7 +336,7 @@ services:
 #
 # 【補足】
 #   - driver / internal などの元の設定は docker-compose.yaml 側の値がそのまま残り、
-#     ここで書いた ipam だけが重ねられる（wslc-compose 0.7.1 の --dry-run で確認済み）。
+#     ここで書いた ipam だけが重ねられる（wslc-compose 0.7.2 の --dry-run で確認済み）。
 #   - milvus / opensearch-net は、その profile を使うときだけ作られる。使わない場合も、
 #     定義を残しておいて問題はない。
 #   - Dify のアップデートでネットワークが追加された場合は、ここにも追記すること。

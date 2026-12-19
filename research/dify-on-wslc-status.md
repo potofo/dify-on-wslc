@@ -8,7 +8,7 @@ For internal Dify hands-on sessions, we want to reduce the effort of preparing a
 
 - **Candidate for validation (leading):** Start Dify from PowerShell using the open-source tool `bacarndiaye/wslc-compose` (developed mainly by an individual developer). Participants do not need to install Ubuntu individually or set up Docker Desktop. These are not Windows-native containers; a supported WSL (3.0.5 or later) and `wslc.exe` are required. [1][2]
   - **On a personal test PC, we confirmed that Dify 1.20.0 starts and that basic usage works.** Following the setup guide, Dify started, and initial setup in the UI, a plugin (OpenRouter), a Japanese knowledge base (Elasticsearch + kuromoji), running a chat, and Hybrid Search all worked. For details, see the [execution report](../operations/Dify-1.20.0-wslc-compose-execution-report.md).
-  - **Dify 1.21.0 update (2026-12-19):** Reviewed the `1.20.0..1.21.0` diff under `docker/`, added `worker_external_agents` (`external-agents` profile) to the override, and updated the setup guide, README, and figures for 1.21.0. Verified `wslc-compose config` and `--dry-run up -d` against local `dify/` tag `1.21.0` (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, `1.21.0` / `0.6.17-local` images; 5 mounts also held with `external-agents` enabled), and verified actual startup on the personal test PC.
+  - **Dify 1.21.0 update and wslc-compose 0.7.2 re-verification (2026-12-19):** Reviewed the `1.20.0..1.21.0` diff under `docker/`, added `worker_external_agents` (`external-agents` profile) to the override, and updated the setup guide, README, scripts, and figures for Dify 1.21.0 and wslc-compose 0.7.2. Verified `config`, `--dry-run up -d` (5 bind mounts, 16 containers, `VECTOR_STORE=elasticsearch-ja`, `1.21.0` / `0.6.17-local` images; 5 mounts also held with `external-agents` combined), `ps`, `up -d`, actual startup, and API health against local `dify/` tag `1.21.0` with wslc-compose 0.7.2 on the personal test PC.
   - It is not fully equivalent to Docker Compose. The differences are absorbed by the override file and the setup guide (see "Verified scope" below).
 - **Alternative distribution approach:** Distribute internally a WSL distribution with Docker Engine and Dify already set up, and import it with `wsl --import`. This also assumes WSL is permitted. Not yet validated. [9]
 - **Next input for the decision:** Whether the same procedure works on a company PC (Cisco SSE environment). The corporate proxy's authentication method and TLS inspection are the biggest unknowns.
@@ -54,7 +54,7 @@ Estimates based on measurements on the test PC. Details are in the setup guide's
 
 ### Differences between wslc-compose and Dify that were absorbed (handled by the override and setup guide)
 
-- **Some keys are not taken from `.env`:** wslc-compose 0.7.1 does not expand `${KEY-default}` in `envs/**/*.defaults` from `.env`. For `VECTOR_STORE`, the SSRF allowlist, `PIP_MIRROR_URL` and others, the override passes the `.env` values through `environment`. Ports and URLs are passed as PowerShell environment variables.
+- **Some keys are not taken from `.env`:** wslc-compose 0.7.2 (like 0.7.1) does not expand `${KEY-default}` in `envs/**/*.defaults` from `.env`. For `VECTOR_STORE`, the SSRF allowlist, `PIP_MIRROR_URL` and others, the override passes the `.env` values through `environment`. Ports and URLs are passed as PowerShell environment variables.
 - **`wslc compose` does not work with the default PATH:** Because the real `wslc.exe` is found first, PATH is adjusted in the PowerShell profile.
 - **Elasticsearch:** The VM's `vm.max_map_count` is 65530 and cannot be changed, so `node.store.allow_mmap=false` is set.
 - **Automatic recovery after a Windows restart:** Designed so that `restart: always` takes effect on wslc 3.0.5 or later (not yet confirmed with an actual restart).
@@ -72,7 +72,7 @@ Estimates based on measurements on the test PC. Details are in the setup guide's
 - **TLS inspection:** If Cisco SSE or the corporate proxy decrypts TLS, each container needs the corporate root CA certificate (not yet supported).
 - **Image distribution:** The images total about 9 GB. Pulling them from external registries on the day takes time (about 24 minutes on the test PC) and loads the corporate network. Advance distribution with `wslc save` / `wslc load` or similar has not been validated. Elasticsearch downloads the Japanese analysis plugin from the internet every time its container is created.
 - **Company PC build and policies:** The WSL version, whether `wslc` can be used, and the execution policy (whether it is restricted by Group Policy).
-- **Maintenance of wslc-compose:** An open-source project driven mainly by an individual developer, still in the development stage below version 1.0 (0.x series). Validation was done with 0.7.1, the latest version at the time of writing (December 6, 2026), and the setup guide pins this version. Microsoft's official `wslc compose` is under development, with no release date announced. [1]
+- **Maintenance of wslc-compose:** An open-source project driven mainly by an individual developer, still in the development stage below version 1.0 (0.x series). Re-validated with 0.7.2, the latest version as of December 19, 2026, and the setup guide pins this version (0.7.1 → 0.7.2 fixes `extra_hosts: host-gateway` to target the Windows host via `host.wslc.internal`). Microsoft's official `wslc compose` is under development, with no release date announced. [1]
 
 ## Next step: acceptance criteria on one company PC
 
@@ -91,7 +91,7 @@ If all of the above pass on a company PC, the WSLC version becomes a distributio
 ## Sources
 
 [1] https://github.com/bacarndiaye/wslc-compose
-[2] https://pypi.org/project/wslc-compose/0.7.1
+[2] https://pypi.org/project/wslc-compose/0.7.2
 [6] https://github.com/langgenius/dify/blob/1.20.0/docker/docker-compose.yaml
 [7] https://github.com/langgenius/dify/blob/1.21.0/docker/docker-compose.yaml
 [9] https://learn.microsoft.com/windows/wsl/use-custom-distro

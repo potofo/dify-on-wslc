@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" role="img" aria-labelledby="t d">
   <title id="t">When .env values take effect and when they do not</title>
-  <desc id="d">With VECTOR_STORE=elasticsearch-ja in .env, Docker Compose expands ${VECTOR_STORE-weaviate} in .defaults with the .env value, but wslc-compose 0.7.1 does not read .env and the result is weaviate. This procedure passes the value through the override environment or a PowerShell environment variable.</desc>
+  <desc id="d">With VECTOR_STORE=elasticsearch-ja in .env, Docker Compose expands ${VECTOR_STORE-weaviate} in .defaults with the .env value, but wslc-compose 0.7.2 does not read .env and the result is weaviate. This procedure passes the value through the override environment or a PowerShell environment variable.</desc>
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
@@ -39,7 +39,7 @@
 
   <!-- wslc-compose -->
   <rect x="340" y="186" width="300" height="130" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
-  <text x="356" y="210" class="h1">wslc-compose 0.7.1</text>
+  <text x="356" y="210" class="h1">wslc-compose 0.7.2</text>
   <text x="356" y="234" class="sm">Ignores .env; uses only PowerShell env vars</text>
   <text x="356" y="258" class="code">→ VECTOR_STORE=weaviate</text>
   <text x="356" y="282" class="sm">Value inside api</text>

@@ -3,10 +3,10 @@
 # Dify 1.21.0 を wslc-compose で起動する手順（Windows ネイティブ）
 
 対象：Windows 11 で、WSL コンテナー（`wslc`）を使って Dify 1.21.0 を起動する人
-前提バージョン：WSL 3.0.5.0 / wslc-compose 0.7.1 / Dify 1.21.0
+前提バージョン：WSL 3.0.5.0 / wslc-compose 0.7.2 / Dify 1.21.0
 背景と調査結果：[research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md](../research/wslc-compose-support-and-dify-1.20.0-feasibility.ja-JP.md)（1.20.0 時点の調査）
 
-> **検証状況（2026-12-19）：** Dify 1.20.0 にて全章のドライラン検証（[検証結果](Dify-1.20.0-wslc-compose-verification-report.ja-JP.md)）および検証機での実起動・画面での初期設定・プラグイン・日本語ナレッジ・チャット・ハイブリッド検索・データの保持まで確認済み（[実行結果](Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、`docker-compose.override.yaml` の更新（`worker_external_agents` 対応）、`wslc-compose config` / `--dry-run up -d` の検証（バインドマウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`・`1.21.0` / `0.6.17-local` イメージ）、および検証機での実起動の検証を完了している。**Cisco SSE 環境での動作は未確認。**
+> **検証状況（2026-12-19）：** Dify 1.20.0（wslc-compose 0.7.1）にて全章のドライラン検証（[検証結果](Dify-1.20.0-wslc-compose-verification-report.ja-JP.md)）および検証機での実起動・画面での初期設定・プラグイン・日本語ナレッジ・チャット・ハイブリッド検索・データの保持まで確認済み（[実行結果](Dify-1.20.0-wslc-compose-execution-report.ja-JP.md)）。Dify 1.21.0 についても `docker/` の差分確認、`docker-compose.override.yaml` の更新（`worker_external_agents` 対応）、wslc-compose 0.7.2 での `config` / `--dry-run up -d` の検証（バインドマウント 5 件・コンテナー 16 個・`VECTOR_STORE=elasticsearch-ja`・`1.21.0` / `0.6.17-local` イメージ）、および検証機での実起動の検証を完了している。**Cisco SSE 環境での動作は未確認。**
 
 本書は、人が読んで実行するほか、**自律型 AI エージェントが自動で実行することもできる** ように設計している（「自律型 AI エージェントによる自動実行」の章を参照）。
 
@@ -88,7 +88,7 @@
 | --- | --- |
 | パスを固定しない | 書き換えが必要なのは、1-2 の最初の `cd` だけ。以降は `"$env:DIFY_WSLC_HOME\..."` の形なので、コマンドをそのまま実行できる |
 | 対話なしで完結する | `.env` の作成（トークン生成を含む）、override のコピー、設定の確認は、入力を求めない PowerShell のコマンドで書いてある |
-| 結果を機械的に判定できる | 各章の確認に、期待する出力を明記している（例：`Test-Path` が `True`、`wslc compose version` が `wslc-compose 0.7.1`、マウントの `Count` が 5、`-e VECTOR_STORE=elasticsearch-ja` を含む、`"Subnet": "10.250.0.0/24"`） |
+| 結果を機械的に判定できる | 各章の確認に、期待する出力を明記している（例：`Test-Path` が `True`、`wslc compose version` が `wslc-compose 0.7.2`、マウントの `Count` が 5、`-e VECTOR_STORE=elasticsearch-ja` を含む、`"Subnet": "10.250.0.0/24"`） |
 | 実行前に影響を確かめられる | `wslc compose --dry-run ...` で、実際に実行される wslc のコマンドを、何も変更せずに確認できる。ただし、すでにコンテナーが動いているときも、全コンテナーの作成計画を表示する（実際には変更のあるものだけが作り直される）。初回の確認と、生成されるコマンドの内容の確認に使う |
 | やり直しても壊れない | `wslc compose up -d` は、変更のないコンテナーをそのまま残す。`setup.cmd` は既存の `.env` を保持する（足りない設定の行だけを追記する）。`wslc compose config` は何も変更しない |
 | 終了コードで成否が分かる | wslc-compose と `setup.cmd` / `dify.cmd` は、失敗すると終了コード 1 を返す（`$LASTEXITCODE`） |
@@ -144,7 +144,7 @@
 
 | ソフトウェア | バージョン | 補足 |
 | --- | --- | --- |
-| wslc-compose | **0.7.1 に固定** | compose ファイルを wslc のコマンドに変換して実行するツール（個人の開発者が中心のオープンソースのプロジェクト、MIT ライセンス。執筆時点（2026 年 12 月 6 日）の最新版）。`wslc compose` / `wslc-compose` コマンドを提供する |
+| wslc-compose | **0.7.2 に固定** | compose ファイルを wslc のコマンドに変換して実行するツール（個人の開発者が中心のオープンソースのプロジェクト、MIT ライセンス。2026 年 12 月 19 日時点の最新版）。`wslc compose` / `wslc-compose` コマンドを提供する |
 | Python | uv が自動で選択（検証時は 3.14.4） | PC に Python がなくても、uv が専用のものを取得する。既存の Python には影響しない |
 | PyYAML | 6.0.x | wslc-compose が使うライブラリ |
 
@@ -275,7 +275,7 @@ winget install --id astral-sh.uv -e
 **PowerShell を閉じて、【通常モード】で開き直す**（uv を PATH に反映させるため）。
 
 ```powershell
-uv tool install "wslc-compose==0.7.1"
+uv tool install "wslc-compose==0.7.2"
 uv tool update-shell
 ```
 
@@ -283,7 +283,7 @@ uv tool update-shell
 - `wslc-compose` と `wslc` の 2 つのコマンドが `%USERPROFILE%\.local\bin` に入る。この `wslc` は、`wslc compose ...` を wslc-compose に渡し、それ以外のサブコマンドを本物の `C:\Program Files\WSL\wslc.exe` にそのまま渡すラッパーである。
 - winget が使えない端末では、uv の公式インストーラー（`irm https://astral.sh/uv/install.ps1 | iex`）を使う。
 - **すでに uv がある場合：** `winget install` は不要（`uv --version` が 0.11 以上ならよい）。
-- **`error: Executables already exist: wslc-compose.exe, wslc.exe` と表示された場合：** pipx などで、wslc-compose をすでに入れている。`wslc-compose --version` が `wslc-compose 0.7.1` なら、そのまま使ってよい（2-1 の残りは不要）。別のバージョンなら、元の方法でアンインストールするか（pipx なら `pipx uninstall wslc-compose`）、`uv tool install --force "wslc-compose==0.7.1"` で上書きする。上書きすると、元のツール（pipx など）の管理情報と実際のファイルが食い違うので、アンインストールを推奨する。
+- **`error: Executables already exist: wslc-compose.exe, wslc.exe` と表示された場合：** pipx などで、wslc-compose をすでに入れている。`wslc-compose --version` が `wslc-compose 0.7.2` なら、そのまま使ってよい（2-1 の残りは不要）。別のバージョンなら、元の方法でアンインストールするか（pipx なら `pipx uninstall wslc-compose`）、`uv tool install --force "wslc-compose==0.7.2"` で上書きする。上書きすると、元のツール（pipx など）の管理情報と実際のファイルが食い違うので、アンインストールを推奨する。
 
 ### 2-2. PowerShell の実行ポリシーを RemoteSigned にする
 
@@ -335,7 +335,7 @@ Add-Content $PROFILE '$env:PATH = "$env:USERPROFILE\.local\bin;$env:PATH"'
 ```powershell
 wslc compose version
 # wslc 3.0.5.0
-# wslc-compose 0.7.1
+# wslc-compose 0.7.2
 $env:DIFY_WSLC_HOME
 # プロジェクトフォルダのパス（1-2 で登録したもの）が表示される。何も表示されなければ 1-2 の注意点を参照
 ```
@@ -414,7 +414,7 @@ Select-String -Path .\.env -Pattern '^(COMPOSE_PROFILES|DIFY_AGENT_LOCAL_SANDBOX
 - `VECTOR_STORE`：Dify がナレッジの保存と検索に使うベクトルストア。`elasticsearch-ja` にすると、Dify は日本語用のアナライザー（kuromoji で単語に分割し、活用形を基本形にそろえ、助詞などを除く）を設定したインデックスを作る。全文検索とハイブリッド検索の両方が使える。
 - `COMPOSE_PROJECT_NAME`：プロジェクト名。コンテナー名は `dify-api-1`、ボリューム名は `dify_dify_db_postgres` のようになる。指定しないとフォルダ名の `docker` になり、他のプロジェクトと衝突しやすい。
 - `UPLOAD_FILE_SIZE_LIMIT`：ナレッジやチャットにアップロードできる文書ファイル 1 件の上限（MB）。Dify の既定は 15 で、それより大きい PDF などを取り込めない。
-- `NGINX_CLIENT_MAX_BODY_SIZE`：入口の nginx が受け付けるリクエストの上限（Dify の既定は 100M）。`UPLOAD_FILE_SIZE_LIMIT` より少し大きくしておく（送信データの区切りなどの分）。この値は wslc-compose 0.7.1 では `.env` に書いても効かないため、override が nginx に渡している（付録 A-4）。
+- `NGINX_CLIENT_MAX_BODY_SIZE`：入口の nginx が受け付けるリクエストの上限（Dify の既定は 100M）。`UPLOAD_FILE_SIZE_LIMIT` より少し大きくしておく（送信データの区切りなどの分）。この値は wslc-compose 0.7.2 では `.env` に書いても効かないため、override が nginx に渡している（付録 A-4）。
 - `UPLOAD_FILE_BATCH_LIMIT`：ナレッジに一度にアップロードできるファイルの数。Dify の既定は 5 で、研修で資料をまとめて取り込むときに足りない。
 - `LOG_TZ`：api と worker のログに出る時刻のタイムゾーン。Dify の既定は UTC。日本時間にしておくと、操作した時刻とログを照らし合わせやすい。
 
@@ -568,11 +568,11 @@ wslc images           # イメージ
 
 ## 付録 A. 設定の変更（ポートなど）
 
-### A-1. wslc-compose 0.7.1 の制約
+### A-1. wslc-compose 0.7.2 の制約
 
-Dify は、`dify\docker\envs\**\*.defaults` に `KEY=${KEY-既定値}` の形で既定値を持っている。Docker Compose は、この `${KEY}` をルートの `.env` の値で展開する。一方 wslc-compose 0.7.1 は、ルートの `.env` を参照せず、**PowerShell の環境変数** だけで展開する。そのため、`.defaults` にあるキーは、`.env` に書いても既定値で上書きされる。
+Dify は、`dify\docker\envs\**\*.defaults` に `KEY=${KEY-既定値}` の形で既定値を持っている。Docker Compose は、この `${KEY}` をルートの `.env` の値で展開する。一方 wslc-compose 0.7.2 は、ルートの `.env` を参照せず、**PowerShell の環境変数** だけで展開する。そのため、`.defaults` にあるキーは、`.env` に書いても既定値で上書きされる。
 
-![.env が効かない仕組み：Docker Compose は .defaults の ${VECTOR_STORE} を .env の値で展開するが、wslc-compose 0.7.1 は展開しないため既定値になる。本手順では override の environment か PowerShell の環境変数で渡して対処する](images/env-precedence.ja-JP.svg)
+![.env が効かない仕組み：Docker Compose は .defaults の ${VECTOR_STORE} を .env の値で展開するが、wslc-compose 0.7.2 は展開しないため既定値になる。本手順では override の environment か PowerShell の環境変数で渡して対処する](images/env-precedence.ja-JP.svg)
 
 キーが `.defaults` にあるかどうかは、次のコマンドで確認できる（`dify\docker` で実行）。
 
@@ -595,7 +595,7 @@ $env:ENDPOINT_URL_TEMPLATE  = 'http://localhost:8080/e/{hook_id'   # 末尾の }
 wslc compose up -d --force-recreate
 ```
 
-- **`ENDPOINT_URL_TEMPLATE` の末尾の `}` を付けない理由：** wslc-compose 0.7.1 は、`.defaults` の `${ENDPOINT_URL_TEMPLATE-http://localhost/e/{hook_id}}` で、`${...}` の終わりを `{hook_id}` の `}` と判定してしまう。そのため、残った `}` が値の末尾に付け足される。
+- **`ENDPOINT_URL_TEMPLATE` の末尾の `}` を付けない理由：** wslc-compose 0.7.2 は、`.defaults` の `${ENDPOINT_URL_TEMPLATE-http://localhost/e/{hook_id}}` で、`${...}` の終わりを `{hook_id}` の `}` と判定してしまう。そのため、残った `}` が値の末尾に付け足される。
 - 443 番は `EXPOSE_NGINX_SSL_PORT`、5003 番は `EXPOSE_PLUGIN_DEBUGGING_PORT` で変える。
 - ブラウザでは `http://localhost:8080/` を開く。
 
@@ -612,7 +612,7 @@ wslc compose up -d --force-recreate
 | 場所 | 設定 | Dify の既定 | 本手順の値 | `.env` に書けば効くか |
 | --- | --- | --- | --- | --- |
 | Dify（api） | `UPLOAD_FILE_SIZE_LIMIT`（MB） | 15 | 500 | 効く（`.defaults` に値がなく、api には `.env` がそのまま渡る） |
-| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | wslc-compose 0.7.1 だけでは効かない。override が nginx に渡している |
+| nginx | `NGINX_CLIENT_MAX_BODY_SIZE` | 100M | 550M | wslc-compose 0.7.2 だけでは効かない。override が nginx に渡している |
 
 - **値を変える：** `.env` の 2 行を書き換えて、`wslc compose up -d --force-recreate` を実行する。nginx の値は、`UPLOAD_FILE_SIZE_LIMIT` より少し大きくしておく。
 - **既存の環境に追加する場合（この版より前の手順で作った `.env`）：** `.env` の末尾に `UPLOAD_FILE_SIZE_LIMIT=500`、`NGINX_CLIENT_MAX_BODY_SIZE=550M`、`UPLOAD_FILE_BATCH_LIMIT=20`、`LOG_TZ=Asia/Tokyo` の 4 行を追記する（4-2 で後から加えた設定）。あわせて、override を最新版にコピーし直す（4-1）。その後 `wslc compose up -d --force-recreate` を実行する（便利スクリプトの `setup.cmd` は、足りない行を自動で追記する）。
@@ -673,11 +673,11 @@ cd docker
   - nginx と 2 つの Squid プロキシは、設定フォルダを読み取り専用で 1 回だけマウントし、起動時にファイルを元の場所へコピーする。
   - 「セッションあたり約 15 マウント」の上限への保険も兼ねる。この上限は wslc 3.0.5.0 では再現しなかった（[research/wslc-mount-limit-investigation.ja-JP.md](../research/wslc-mount-limit-investigation.ja-JP.md)）。ただし WSL のソースには上限の仕組みが残っている。
 - **wslc-compose の仕組み：** compose ファイルを読み込んで、`wslc network create` / `wslc volume create` / `wslc run` などのコマンドを、依存関係の順に実行する。デーモンや状態ファイルは持たず、状態はコンテナーのラベル（`com.wslc-compose.*`）で管理する。`wslc compose --dry-run ...` で、実行されるコマンドをいつでも確認できる。
-- **ベクトルストアの受け渡し：** wslc-compose 0.7.1 は、`envs\core-services\api-worker.defaults` の `VECTOR_STORE=${VECTOR_STORE-weaviate}` を、ルートの `.env` を参照せずに展開する。そのため、何もしないと api や worker の中では `weaviate` に戻ってしまう。override で api / api_websocket / worker / worker_beat など（プロファイル用の `worker_external_agents` / `worker_knowledge_fs_upgrade` を含む）に `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` を加えている。`environment` は compose ファイル本体の書き方なので `.env` から展開され、wslc でも env ファイルより優先される（`-e` は `--env-file` より強い。実機で確認済み）。
+- **ベクトルストアの受け渡し：** wslc-compose 0.7.2 は、`envs\core-services\api-worker.defaults` の `VECTOR_STORE=${VECTOR_STORE-weaviate}` を、ルートの `.env` を参照せずに展開する。そのため、何もしないと api や worker の中では `weaviate` に戻ってしまう。override で api / api_websocket / worker / worker_beat など（プロファイル用の `worker_external_agents` / `worker_knowledge_fs_upgrade` を含む）に `environment: VECTOR_STORE: ${VECTOR_STORE:-weaviate}` を加えている。`environment` は compose ファイル本体の書き方なので `.env` から展開され、wslc でも env ファイルより優先される（`-e` は `--env-file` より強い。実機で確認済み）。
 - **Elasticsearch の調整：** wslc の VM は、Elasticsearch が推奨する `vm.max_map_count=262144` より小さい 65530 で、wslc からは変更できない。そこで override で `node.store.allow_mmap=false` を設定し、この値に依存しない読み書き方式にしている（Elasticsearch の公式ドキュメントにある代替策）。メモリ上限（2 GiB）、シングルノード構成、認証（ユーザー `elastic`、パスワード `elastic`）は Dify 標準の設定のまま。
 - **日本語解析プラグイン：** `VECTOR_STORE=elasticsearch-ja` のとき、Dify の Elasticsearch 起動スクリプトが `analysis-icu` と `analysis-kuromoji` をインストールしてから Elasticsearch を起動する。プラグインはコンテナーの中に入るので、コンテナーを作り直すたびに再取得する（合計約 16 MB）。
 - 起動するサービスは、`.env.example` の既定（`weaviate,postgresql,collaboration`）のうち、`weaviate` を `elasticsearch-ja` に替えたもの。Kibana（`elasticsearch` プロファイル）は起動しない。
-- **アップロードの上限：** `.env` で Dify の上限（`UPLOAD_FILE_SIZE_LIMIT=500`）を上げ、override で nginx の上限（`NGINX_CLIENT_MAX_BODY_SIZE`、既定 550M）を渡している。nginx の値は `envs\infrastructure\nginx.defaults` の `${...}` で決まり、wslc-compose 0.7.1 では `.env` から展開されないため（付録 A-4）。
+- **アップロードの上限：** `.env` で Dify の上限（`UPLOAD_FILE_SIZE_LIMIT=500`）を上げ、override で nginx の上限（`NGINX_CLIENT_MAX_BODY_SIZE`、既定 550M）を渡している。nginx の値は `envs\infrastructure\nginx.defaults` の `${...}` で決まり、wslc-compose 0.7.2 では `.env` から展開されないため（付録 A-4）。
 - **ネットワークのアドレス帯と SSRF プロキシ：** 付録 G を参照。
 
 ## 付録 E. トラブルシューティング
@@ -685,7 +685,7 @@ cd docker
 | 症状 | 原因と対処 |
 | --- | --- |
 | `wslc compose` が「認識されないコマンド: 'compose'」になる | 本物の `wslc.exe` が先に見つかっている。【通常モード】で 2-3 のプロファイル設定を行い、【通常モード】で開き直す。プロファイルが読み込まれない場合は、実行ポリシーを確認する（2-2）。【管理者モード】の PowerShell では、2-2・2-3 の設定が効かないことがある。または `wslc-compose` と書く |
-| `uv tool install` で `Executables already exist: wslc-compose.exe, wslc.exe` | pipx などで wslc-compose を入れている。バージョンが 0.7.1 ならそのまま使う（2-1） |
+| `uv tool install` で `Executables already exist: wslc-compose.exe, wslc.exe` | pipx などで wslc-compose を入れている。バージョンが 0.7.2 ならそのまま使う（2-1） |
 | 起動直後に `http://localhost/` がタイムアウトする、または API が `502 Bad Gateway` | web や api がまだ起動中。`wslc compose ps` で `dify-api-1` が `(healthy)` になるまで待ってから開き直す（6 章） |
 | `wslc-compose` が見つからない | 2-1 の後で PowerShell を開き直していない。または `%USERPROFILE%\.local\bin` が PATH にない。【通常モード】で `uv tool update-shell` を実行し、【通常モード】で開き直す |
 | PowerShell の起動時や `.ps1` の実行時に「スクリプトの実行が無効になっている」「デジタル署名されていない」と表示される | 前者は実行ポリシーが `Restricted`。2-2 で RemoteSigned にする。後者はファイルにダウンロードの印が付いている。内容を確認してから `Unblock-File` で解除する |
@@ -845,7 +845,7 @@ SSRF_PROXY_ALLOW_PRIVATE_DOMAINS=internal-llm.example.co.jp
 - 許可する宛先は、必要なものだけに絞ること。
 - 書いたら `wslc compose up -d` で反映する（ssrf_proxy と agent_ssrf_proxy が作り直される）。
 
-> 本来この 2 つは、`dify\docker\.env` に書けば Docker Compose が反映する設定である。wslc-compose 0.7.1 では反映されない（付録 A-1 の制約）ため、override で `.env` の値を ssrf_proxy と agent_ssrf_proxy に明示的に渡している。
+> 本来この 2 つは、`dify\docker\.env` に書けば Docker Compose が反映する設定である。wslc-compose 0.7.2 では反映されない（付録 A-1 の制約）ため、override で `.env` の値を ssrf_proxy と agent_ssrf_proxy に明示的に渡している。
 
 ### G-5. plugin_daemon の外部通信を ssrf_proxy 経由にする
 
@@ -978,7 +978,7 @@ Cisco SSE の環境では、コンテナーの名前解決が Windows を経由�
 
 ## 参考
 
-- wslc-compose：https://github.com/bacarndiaye/wslc-compose （v0.7.1、PyPI: https://pypi.org/project/wslc-compose/0.7.1 ）
+- wslc-compose：https://github.com/bacarndiaye/wslc-compose （v0.7.2、PyPI: https://pypi.org/project/wslc-compose/0.7.2 ）
 - uv：https://docs.astral.sh/uv/
 - Dify 1.21.0 docker：https://github.com/langgenius/dify/tree/1.21.0/docker
 - WSL の上限メッセージ（`MessageWslcTooManyVirtioFsShares`、2026-12-04 時点の master にも残存）：https://github.com/microsoft/WSL/blob/master/localization/strings/en-US/Resources.resw

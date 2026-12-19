@@ -1,4 +1,4 @@
-﻿# setup.ps1 と dify.ps1 の共通処理（Windows PowerShell 5.1 / PowerShell 7 対応）
+# setup.ps1 と dify.ps1 の共通処理（Windows PowerShell 5.1 / PowerShell 7 対応）
 # このファイルは直接実行しない。
 
 Set-StrictMode -Version 2.0
@@ -12,7 +12,7 @@ $script:StateDir     = Join-Path $PSScriptRoot '.state'
 $script:EnvStateFile = Join-Path $script:StateDir 'env-fingerprint.txt'
 $script:WslcExe      = 'C:\Program Files\WSL\wslc.exe'
 $script:MinWslc      = [version]'3.0.5'
-$script:PinnedCompose = '0.7.1'
+$script:PinnedCompose = '0.7.2'
 
 function Write-Step([string]$Message) { Write-Host ''; Write-Host "== $Message" -ForegroundColor Cyan }
 function Write-Ok([string]$Message)   { Write-Host "  [OK] $Message" -ForegroundColor Green }
@@ -32,7 +32,7 @@ function Get-SettingValue($Settings, [string]$Name, $Default) {
 }
 
 # settings.psd1 から、wslc-compose に渡す環境変数を組み立てる。
-# wslc-compose 0.7.1 は envs\**\*.defaults を展開するときにルート .env を参照しないため、
+# wslc-compose 0.7.2 は envs\**\*.defaults を展開するときにルート .env を参照しないため、
 # 既定値と異なる値は、すべてプロセスの環境変数で渡す。
 function Get-DifyEnvironment($Settings) {
     $result = [ordered]@{}
@@ -42,7 +42,7 @@ function Get-DifyEnvironment($Settings) {
         $result['EXPOSE_NGINX_PORT']      = "$http"
         $result['NEXT_PUBLIC_SOCKET_URL'] = "ws://$base"
         $result['TRIGGER_URL']            = "http://$base"
-        # wslc-compose 0.7.1 は ${ENDPOINT_URL_TEMPLATE-...{hook_id}} の閉じ括弧を誤判定し、
+        # wslc-compose 0.7.2 は ${ENDPOINT_URL_TEMPLATE-...{hook_id}} の閉じ括弧を誤判定し、
         # 値の末尾に "}" を 1 つ付け足す。そのため、ここでは "}" を付けずに渡す。
         $result['ENDPOINT_URL_TEMPLATE']  = "http://$base/e/{hook_id"
     }
